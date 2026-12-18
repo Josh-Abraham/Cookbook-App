@@ -1,0 +1,220 @@
+{
+ "description": "Quantity column and name column share baselines on every row: a table, one line per row, not two columns",
+ "expectedLines": [
+  "Pancakes",
+  "Ingredients",
+  "1 cup all-purpose flour",
+  "2 tsp baking powder",
+  "1/2 tsp salt",
+  "2 eggs",
+  "1 cup milk",
+  "3 Tbsp melted butter",
+  "1 Tbsp sugar",
+  "1 tsp vanilla"
+ ],
+ "pages": [
+  {
+   "pageNumber": 1,
+   "width": 612,
+   "height": 792,
+   "items": [
+    {
+     "text": "milk",
+     "x": 200,
+     "y": 212,
+     "width": 24.0,
+     "fontSize": 12
+    },
+    {
+     "text": "1/2",
+     "x": 72,
+     "y": 176,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "cup",
+     "x": 82.0,
+     "y": 212,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "Ingredients",
+     "x": 72,
+     "y": 110,
+     "width": 88.0,
+     "fontSize": 16
+    },
+    {
+     "text": "2",
+     "x": 72,
+     "y": 194,
+     "width": 6.0,
+     "fontSize": 12
+    },
+    {
+     "text": "Tbsp",
+     "x": 82.0,
+     "y": 248,
+     "width": 24.0,
+     "fontSize": 12
+    },
+    {
+     "text": "tsp",
+     "x": 82.0,
+     "y": 266,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "baking",
+     "x": 200,
+     "y": 158,
+     "width": 36.0,
+     "fontSize": 12
+    },
+    {
+     "text": "2",
+     "x": 72,
+     "y": 158,
+     "width": 6.0,
+     "fontSize": 12
+    },
+    {
+     "text": "1",
+     "x": 72,
+     "y": 266,
+     "width": 6.0,
+     "fontSize": 12
+    },
+    {
+     "text": "1",
+     "x": 72,
+     "y": 140,
+     "width": 6.0,
+     "fontSize": 12
+    },
+    {
+     "text": "all-purpose",
+     "x": 200,
+     "y": 140,
+     "width": 66.0,
+     "fontSize": 12
+    },
+    {
+     "text": "1",
+     "x": 72,
+     "y": 212,
+     "width": 6.0,
+     "fontSize": 12
+    },
+    {
+     "text": "Tbsp",
+     "x": 82.0,
+     "y": 230,
+     "width": 24.0,
+     "fontSize": 12
+    },
+    {
+     "text": "tsp",
+     "x": 82.0,
+     "y": 158,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "cup",
+     "x": 82.0,
+     "y": 140,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "flour",
+     "x": 270.0,
+     "y": 140,
+     "width": 30.0,
+     "fontSize": 12
+    },
+    {
+     "text": "vanilla",
+     "x": 200,
+     "y": 266,
+     "width": 42.0,
+     "fontSize": 12
+    },
+    {
+     "text": "sugar",
+     "x": 200,
+     "y": 248,
+     "width": 30.0,
+     "fontSize": 12
+    },
+    {
+     "text": "Pancakes",
+     "x": 72,
+     "y": 72,
+     "width": 96.0,
+     "fontSize": 24
+    },
+    {
+     "text": "tsp",
+     "x": 94.0,
+     "y": 176,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "salt",
+     "x": 200,
+     "y": 176,
+     "width": 24.0,
+     "fontSize": 12
+    },
+    {
+     "text": "1",
+     "x": 72,
+     "y": 248,
+     "width": 6.0,
+     "fontSize": 12
+    },
+    {
+     "text": "powder",
+     "x": 240.0,
+     "y": 158,
+     "width": 36.0,
+     "fontSize": 12
+    },
+    {
+     "text": "eggs",
+     "x": 200,
+     "y": 194,
+     "width": 24.0,
+     "fontSize": 12
+    },
+    {
+     "text": "butter",
+     "x": 240.0,
+     "y": 230,
+     "width": 36.0,
+     "fontSize": 12
+    },
+    {
+     "text": "3",
+     "x": 72,
+     "y": 230,
+     "width": 6.0,
+     "fontSize": 12
+    },
+    {
+     "text": "melted",
+     "x": 200,
+     "y": 230,
+     "width": 36.0,
+     "fontSize": 12
+    }
+   ]
+  }
+ ]
+}

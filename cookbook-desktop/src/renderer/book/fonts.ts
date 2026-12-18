@@ -1,0 +1,10 @@
+// The book's fonts, bundled so they work offline: only the weights and styles the stylesheets use.
+import '@fontsource/pinyon-script/400.css'
+import '@fontsource/cormorant-garamond/500.css'
+import '@fontsource/cormorant-garamond/500-italic.css'
+import '@fontsource/cormorant-garamond/600.css'
+import '@fontsource/eb-garamond/400.css'
+import '@fontsource/eb-garamond/400-italic.css'
+import '@fontsource/eb-garamond/600.css'
+import '@fontsource/source-sans-3/600.css'
+import '@fontsource/caveat/500.css'

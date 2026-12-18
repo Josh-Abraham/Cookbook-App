@@ -1,0 +1,50 @@
+appId: com.jessicascookbook.app
+productName: Jessica's Cookbook
+directories:
+  output: dist
+  buildResources: resources
+afterPack: scripts/packaging/afterPack.mjs
+npmRebuild: false
+publish: null
+asarUnpack:
+  - node_modules/better-sqlite3/prebuilds/**
+  - node_modules/@napi-rs/canvas-*/**
+  - node_modules/tesseract.js/**
+  - node_modules/tesseract.js-core/**
+  - node_modules/@tesseract.js-data/eng/**
+mac:
+  target:
+    - target: dir
+      arch: arm64
+  files:
+    - out/**
+    - resources/icon.png
+    - package.json
+    - '!node_modules/better-sqlite3/prebuilds/!(darwin-arm64.node)'
+    - '!node_modules/@napi-rs/canvas-!(darwin-arm64)/**'
+  extraResources:
+    - from: vendor/handwriting-reader/darwin-arm64
+      to: handwriting-reader
+win:
+  target:
+    - target: nsis
+      arch: x64
+  signAndEditExecutable: false
+  icon: resources/icon.ico
+  files:
+    - out/**
+    - resources/icon.png
+    - package.json
+    - '!node_modules/better-sqlite3/prebuilds/!(win32-x64.node)'
+    - '!node_modules/@napi-rs/canvas-!(win32-x64-msvc)/**'
+    - '!node_modules/fsevents/**'
+  extraResources:
+    - from: vendor/handwriting-reader/win32-x64
+      to: handwriting-reader
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false

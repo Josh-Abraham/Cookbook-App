@@ -1,0 +1,34 @@
+.recipe-page { position: relative; height: 100%; min-height: 580px; }
+.block { position: absolute; overflow: auto; box-sizing: border-box; }
+.block-title { margin: 4px 0 2px; line-height: 1.05; }
+.block-meta { font-style: italic; font-size: 16px; color: #785e3a; }
+.block-heading { margin: 0 0 6px; }
+.ingredient-row { line-height: 1.4; padding: 2px 0; border-bottom: 1px solid #f0e8da; break-inside: avoid; }
+.step-row { display: flex; gap: 10px; line-height: 1.45; margin-bottom: 8px; }
+.step-number { font-family: var(--font-display); font-weight: 600; color: #28464e; }
+
+.picture-block { position: relative; height: 100%; min-height: 80px; background: #d8c3a0; display: flex; align-items: center; justify-content: center; font: italic 16px var(--font-body); color: #4f4235; overflow: hidden; }
+.picture-block img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.picture-overlay { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 22px; background: rgba(28, 48, 54, 0.88); }
+.picture-overlay .cap { color: #d9c49a; }
+.picture-overlay-title { font: 600 36px/1.05 var(--font-display); color: #ffffff; margin-top: 4px; }
+.picture-overlay-meta { font-style: italic; font-size: 16px; color: #e9dcc0; margin-top: 4px; }
+
+.printed-notes { border-top: 1px solid #d8cbb4; padding-top: 8px; margin-top: 6px; }
+.printed-notes .cap { margin-bottom: 4px; }
+.printed-notes-text { font-style: italic; font-size: 17px; line-height: 1.45; color: #4f443b; white-space: pre-wrap; }
+
+.note { position: relative; margin: 14px 14px 10px; padding: 12px 18px 14px; box-shadow: 0 2px 4px rgba(60, 40, 20, 0.2), 0 8px 16px rgba(60, 40, 20, 0.12); }
+.note.card { background: #fffefa repeating-linear-gradient(transparent 0 27px, #e3eaef 27px 28px); border-top: 3px solid #c8a0a0; transform: rotate(-1.2deg); }
+.note.sticky { background: #fff2b3; transform: rotate(1.4deg); }
+.note .tape { top: -12px; width: 84px; margin-left: -42px; transform: rotate(-3deg); }
+.note .cap { margin-bottom: 2px; }
+.note-text { font: 500 22px/28px var(--font-hand); color: #2f3a56; white-space: pre-wrap; }
+
+.flow { column-count: 2; column-gap: 22px; font-size: 15px; line-height: 1.4; }
+.flow-heading { margin: 0 0 4px; }
+.flow-heading.later { margin: 10px 0 4px; }
+.flow-row { padding: 1px 0; }
+.flow p { margin: 0 0 6px; }
+.flow b { color: #28464e; }
+

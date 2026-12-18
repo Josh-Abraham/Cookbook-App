@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { FittedTitle, fittedTitleSize } from './FittedTitle'
 import type { Block, NoteStyle } from './layouts'
 
 export interface BlockContent {
@@ -42,15 +43,16 @@ function renderBody(block: Block, content: BlockContent, noteStyle: NoteStyle, o
   switch (block.kind) {
     case 'title': {
       const align = options.align ?? 'left'
+      const size = options.size ?? DEFAULT_TITLE_SIZE
       return (
-        <>
-          <h2 className="h block-title" style={{ fontSize: options.size ?? DEFAULT_TITLE_SIZE, textAlign: align }}>
+        <FittedTitle size={size} title={content.title}>
+          <h2 className="h block-title" style={{ fontSize: fittedTitleSize(size), textAlign: align }}>
             {content.title}
           </h2>
           <div className="block-meta" style={{ textAlign: align }}>
             {content.meta}
           </div>
-        </>
+        </FittedTitle>
       )
     }
     case 'picture':

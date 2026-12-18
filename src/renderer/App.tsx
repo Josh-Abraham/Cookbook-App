@@ -7,7 +7,6 @@ import { CoverScreen } from './book/CoverScreen'
 import { Desk } from './book/Desk'
 import type { BookPage } from './book/bookPage'
 import './book/book.css'
-import { recipeCountLabel } from './sections/sectionLook'
 import { describeError } from './shared/describeError'
 
 type Screen = { readonly kind: 'cover' } | { readonly kind: 'book'; readonly page: BookPage }
@@ -40,9 +39,17 @@ export function App() {
   })
 
   const showBook = (page: BookPage): void => {
+    if (!recipeFlow.confirmLeave()) return
     recipeFlow.close()
     setErrorText(null)
     setScreen({ kind: 'book', page })
+  }
+
+  const openCover = (): void => {
+    if (!recipeFlow.confirmLeave()) return
+    recipeFlow.close()
+    setErrorText(null)
+    setScreen({ kind: 'cover' })
   }
 
   const currentPage = screen.kind === 'book' ? screen.page : CONTENTS_PAGE
@@ -51,7 +58,7 @@ export function App() {
 
   return (
     <Desk
-      countText={recipeCountLabel(recipes.length)}
+      onOpenCover={openCover}
       errorText={errorText}
       actions={
         screen.kind === 'cover' ? null : (

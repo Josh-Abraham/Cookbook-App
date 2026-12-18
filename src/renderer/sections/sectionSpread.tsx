@@ -4,6 +4,7 @@ import type { Spread } from '../book/BookShell'
 import type { NumberedRecipe } from '../book/pageNumbers'
 import { recipeMeta } from '../shared/recipeMeta'
 import { SectionTitlePage } from './SectionTitlePage'
+import type { SectionRemoval } from './sectionRemoval'
 import { colorHex, recipeCountLabel } from './sectionLook'
 import { sectionPicture } from './sectionPicture'
 import './sections.css'
@@ -15,10 +16,11 @@ interface SectionSpreadProps {
   readonly onOpenRecipe: (id: RecipeId) => void
   readonly onAddRecipe: () => void
   readonly onChangePicture: () => void
+  readonly removal: SectionRemoval
 }
 
 /** A section's pages: title page with its picture on the left, the list of its recipes on the right. */
-export function sectionSpread({ category, page, recipes, onOpenRecipe, onAddRecipe, onChangePicture }: SectionSpreadProps): Spread {
+export function sectionSpread({ category, page, recipes, onOpenRecipe, onAddRecipe, onChangePicture, removal }: SectionSpreadProps): Spread {
   const picture = sectionPicture(category)
   return {
     left: {
@@ -26,11 +28,13 @@ export function sectionSpread({ category, page, recipes, onOpenRecipe, onAddReci
       pageLabel: String(page),
       body: (
         <SectionTitlePage
+          key={category.id}
           name={category.name}
           colorHex={colorHex(category.color)}
           pictureUrl={picture}
           countText={recipeCountLabel(recipes.length)}
           pictureAction={{ label: picture === null ? 'Add a picture…' : 'Change the picture', onClick: onChangePicture }}
+          removal={removal}
         />
       ),
     },

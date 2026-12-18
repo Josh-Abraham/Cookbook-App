@@ -25,6 +25,9 @@ export interface EditDraft {
   readonly picture: DraftPicture
 }
 
+/** Applies one change to the draft being edited. */
+export type DraftChange = (update: (draft: EditDraft) => EditDraft) => void
+
 const NEW_RECIPE_LAYOUT: RecipeLayout = 'sidebar'
 
 export function newRow(text: string): TextRow {
@@ -84,4 +87,23 @@ export function pictureUrl(picture: DraftPicture): string | null {
 
 export function titleMissing(draft: EditDraft): boolean {
   return draft.title.trim() === ''
+}
+
+function sameRows(a: readonly TextRow[], b: readonly TextRow[]): boolean {
+  return a.length === b.length && a.every((row, index) => row.key === b[index]?.key && row.text === b[index]?.text)
+}
+
+/** Whether the draft differs from the one it started as; a replaced or removed picture counts as a change. */
+export function draftChanged(initial: EditDraft, current: EditDraft): boolean {
+  return (
+    initial.title !== current.title ||
+    initial.categoryId !== current.categoryId ||
+    initial.layout !== current.layout ||
+    initial.totalTime !== current.totalTime ||
+    initial.yield !== current.yield ||
+    initial.notes !== current.notes ||
+    initial.picture !== current.picture ||
+    !sameRows(initial.ingredients, current.ingredients) ||
+    !sameRows(initial.instructions, current.instructions)
+  )
 }

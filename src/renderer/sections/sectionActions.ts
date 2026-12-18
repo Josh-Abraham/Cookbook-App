@@ -17,6 +17,16 @@ export async function changeSectionPicture(id: CategoryId, report: Report): Prom
   return true
 }
 
+/** Removes an empty section; true when it is gone. The main process refuses a section with recipes or the last one, which is reported. */
+export async function removeSection(id: CategoryId, report: Report): Promise<boolean> {
+  const result = await window.api.categories.delete(id)
+  if (!result.ok) {
+    report(describeError(result.error))
+    return false
+  }
+  return true
+}
+
 /** Saves the draft as a new section and returns its id; null when the save failed, which is reported. */
 export async function createSection(draft: NewSectionDraft, report: Report): Promise<CategoryId | null> {
   const result = await window.api.categories.create({

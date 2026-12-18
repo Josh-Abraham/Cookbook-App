@@ -1,5 +1,5 @@
 import type { CreateRecipeInput, UpdateRecipeInput } from '../../recipes'
-import type { EditDraft, TextRow } from './recipeDraft'
+import type { EditDraft, TextRow } from '../recipePage/recipeDraft'
 
 function nonBlankTexts(rows: readonly TextRow[]): string[] {
   return rows.map((row) => row.text).filter((text) => text.trim() !== '')

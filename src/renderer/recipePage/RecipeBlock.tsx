@@ -1,8 +1,8 @@
+import type { CSSProperties, ReactNode } from 'react'
 import type { Block, NoteStyle } from './layouts'
 
 export interface BlockContent {
   readonly title: string
-  readonly categoryName: string
   readonly meta: string
   readonly ingredients: readonly string[]
   readonly steps: readonly string[]
@@ -19,12 +19,17 @@ interface RecipeBlockProps {
 const DEFAULT_TITLE_SIZE = 38
 const DEFAULT_TEXT_SIZE = 16
 
+/** Where a block sits on its page, shared by the viewing and editing renderers. */
+export function blockPlacement(block: Block): CSSProperties {
+  return { left: `${block.x}%`, top: `${block.y}%`, width: `${block.width}%`, height: `${block.height}%` }
+}
+
 /** One block of a recipe page, absolutely placed at its layout position. */
 export function RecipeBlock({ block, content, noteStyle }: RecipeBlockProps) {
   const body = renderBody(block, content, noteStyle)
   if (body === null) return null
   return (
-    <div className="block" style={{ left: `${block.x}%`, top: `${block.y}%`, width: `${block.width}%`, height: `${block.height}%` }}>
+    <div className="block" style={blockPlacement(block)}>
       {body}
     </div>
   )
@@ -37,9 +42,6 @@ function renderBody(block: Block, content: BlockContent, noteStyle: NoteStyle) {
       const align = options.align ?? 'left'
       return (
         <>
-          <div className="cap" style={{ textAlign: align }}>
-            {content.categoryName}
-          </div>
           <h2 className="h block-title" style={{ fontSize: options.size ?? DEFAULT_TITLE_SIZE, textAlign: align }}>
             {content.title}
           </h2>
@@ -55,7 +57,6 @@ function renderBody(block: Block, content: BlockContent, noteStyle: NoteStyle) {
           {content.imageUrl === null ? 'Recipe picture' : <img src={content.imageUrl} alt={content.title} />}
           {options.overlay === true ? (
             <div className="picture-overlay">
-              <div className="cap">{content.categoryName}</div>
               <div className="picture-overlay-title">{content.title}</div>
               <div className="picture-overlay-meta">{content.meta}</div>
             </div>
@@ -88,7 +89,11 @@ function renderBody(block: Block, content: BlockContent, noteStyle: NoteStyle) {
         </>
       )
     case 'notes':
-      return content.notes === '' ? null : <Notes text={content.notes} style={noteStyle} />
+      return content.notes === '' ? null : (
+        <NoteFrame style={noteStyle}>
+          <div className={noteTextClass(noteStyle)}>{content.notes}</div>
+        </NoteFrame>
+      )
     case 'flow':
       return (
         <div className="flow">
@@ -109,12 +114,17 @@ function renderBody(block: Block, content: BlockContent, noteStyle: NoteStyle) {
   }
 }
 
-function Notes({ text, style }: { readonly text: string; readonly style: NoteStyle }) {
+export function noteTextClass(style: NoteStyle): string {
+  return style === 'printed' ? 'printed-notes-text' : 'note-text'
+}
+
+/** The notes block's paper (printed rule, card or sticky note); the text, or its editor, goes inside. */
+export function NoteFrame({ style, children }: { readonly style: NoteStyle; readonly children: ReactNode }) {
   if (style === 'printed') {
     return (
       <div className="printed-notes">
         <div className="cap">Notes</div>
-        <div className="printed-notes-text">{text}</div>
+        {children}
       </div>
     )
   }
@@ -122,7 +132,7 @@ function Notes({ text, style }: { readonly text: string; readonly style: NoteSty
     <div className={`note ${style}`}>
       {style === 'card' ? <span className="tape" aria-hidden="true" /> : null}
       <div className="cap">Notes</div>
-      <div className="note-text">{text}</div>
+      {children}
     </div>
   )
 }

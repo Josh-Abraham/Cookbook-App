@@ -1,6 +1,7 @@
 import type { CategorySummaryView } from '../../ipc/contract'
 import type { Block, NoteStyle } from './layouts'
 import { blockPlacement, NoteFrame, noteTextClass } from './RecipeBlock'
+import { FittedTitle, fittedTitleSize } from './FittedTitle'
 import { GrowingLine } from './GrowingLine'
 import { AddRowButton, IngredientRows, StepRows } from './RowEditors'
 import { pictureUrl, titleMissing } from './recipeDraft'
@@ -49,8 +50,14 @@ function renderBody(block: Block, noteStyle: NoteStyle, editing: EditingContext)
   const { draft, onChange } = editing
   const textSize = options.size ?? DEFAULT_TEXT_SIZE
   switch (block.kind) {
-    case 'title':
-      return <TitleFields editing={editing} size={Math.min(options.size ?? DEFAULT_TITLE_SIZE, EDIT_TITLE_MAX_SIZE)} align={options.align ?? 'left'} onDark={false} />
+    case 'title': {
+      const size = Math.min(options.size ?? DEFAULT_TITLE_SIZE, EDIT_TITLE_MAX_SIZE)
+      return (
+        <FittedTitle size={size} title={draft.title}>
+          <TitleFields editing={editing} size={size} align={options.align ?? 'left'} onDark={false} />
+        </FittedTitle>
+      )
+    }
     case 'picture':
       return <PictureEditor editing={editing} overlay={options.overlay === true} />
     case 'ingredients':
@@ -122,7 +129,7 @@ function TitleFields({ editing, size, align, onDark }: TitleFieldsProps) {
       </select>
       <GrowingLine
         className="edit-title"
-        style={{ fontSize: size, textAlign: align }}
+        style={{ fontSize: fittedTitleSize(size), textAlign: align }}
         ariaLabel="Recipe name"
         value={draft.title}
         placeholder="Name this recipe"

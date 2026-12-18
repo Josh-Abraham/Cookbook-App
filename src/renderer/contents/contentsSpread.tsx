@@ -25,7 +25,7 @@ export function contentsSpread(props: ContentsSpreadProps): Spread {
   const pages = new Map(book.recipesInOrder.map((entry) => [entry.recipe.id, entry.page]))
   return {
     left: {
-      header: 'Find a recipe',
+      header: '',
       pageLabel: 'i',
       body: (
         <div className="find">

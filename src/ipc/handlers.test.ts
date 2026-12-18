@@ -120,6 +120,9 @@ describe('input rejected at the boundary', () => {
     ['whitespace-only ingredient', { ingredients: ['flour', '  '] }],
     ['empty instruction', { instructions: [''] }],
     ['null instructions', { instructions: null }],
+    ['missing layout', { layout: undefined }],
+    ['unknown layout', { layout: 'carousel' }],
+    ['numeric layout', { layout: 3 }],
   ])('create rejects %s with RECIPE_INVALID and its user message', async (_name, overrides) => {
     const result = await handlers.recipesCreate(rawRecipeInput(mains(), overrides))
     const error = failureOf(result)
@@ -142,6 +145,14 @@ describe('input rejected at the boundary', () => {
     const created = valueOf(await handlers.recipesCreate(rawRecipeInput(mains())))
     expect(failureOf(await handlers.recipesUpdate(created.id, rawRecipeInput(mains(), { title: '' }))).code).toBe('RECIPE_INVALID')
     expect(valueOf(handlers.recipesGet(created.id))).toEqual(created)
+  })
+
+  it('update requires a known layout and keeps the stored one when refused', async () => {
+    const created = valueOf(await handlers.recipesCreate(rawRecipeInput(mains(), { layout: 'photo' })))
+    expect(failureOf(await handlers.recipesUpdate(created.id, rawRecipeInput(mains(), { layout: undefined }))).code).toBe('RECIPE_INVALID')
+    expect(failureOf(await handlers.recipesUpdate(created.id, rawRecipeInput(mains(), { layout: 'carousel' }))).code).toBe('RECIPE_INVALID')
+    expect(valueOf(handlers.recipesGet(created.id)).layout).toBe('photo')
+    expect(valueOf(await handlers.recipesUpdate(created.id, rawRecipeInput(mains(), { layout: 'encyclopedia' }))).layout).toBe('encyclopedia')
   })
 
   it('update with an unknown category leaves the stored recipe unchanged', async () => {

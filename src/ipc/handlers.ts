@@ -1,13 +1,12 @@
 import { z } from 'zod'
-import { parseCategoryNameInput, parseCategoryOrder } from '../recipes'
-import type { CategorySummary } from '../recipes'
+import { parseCategoryNameInput, parseCategoryOrder, parseCategoryPictureInput, parseCreateCategoryInput } from '../recipes'
 import { parseCategoryId, parseRecipeId } from '../recipes'
 import { parseImageId } from '../images'
 import type { ImageId } from '../images'
 import type { FileImportOutcome, ImportOutcome, ImportSource, PasteImportResult } from '../importing'
 import { parseCreateRecipeInput, parseUpdateRecipeInput } from '../recipes'
-import type { Category, ImageChange } from '../recipes'
-import { parseMoveRecipesInput, parseRecipeFilter } from '../recipes'
+import type { ImageChange } from '../recipes'
+import { parseMoveRecipesInput, parseRecipeFilter, parseSearchQuery } from '../recipes'
 import type { CategoryRepository, RecipeRepository } from '../recipes'
 import { AppError } from '../errors/appError'
 import { ERRORS } from '../errors/catalogue'
@@ -34,8 +33,8 @@ import type { PdfTextExtractor } from '../importing'
 import { errorOfPdfFileFailure } from '../importing'
 import { serializeError } from '../logger/serializeError'
 import { logFailure } from '../logger/logFailure'
-import type { FileImportResult, RecipeSummaryView, RecipeView, Result, StageFromFileResult } from './contract'
-import { recipeView, summaryView } from './recipeView'
+import type { CategorySummaryView, CategoryView, FileImportResult, RecipeSearchHitView, RecipeSummaryView, RecipeView, Result, StageFromFileResult } from './contract'
+import { categorySummaryView, categoryView, recipeView, searchHitView, summaryView } from './recipeView'
 
 export interface ImportDependencies {
   readonly clipboard: Clipboard
@@ -72,6 +71,7 @@ interface ImportContext {
 
 export interface Handlers {
   recipesList(filter?: unknown): Result<RecipeSummaryView[]>
+  recipesSearch(query: unknown): Result<RecipeSearchHitView[]>
   recipesGet(id: unknown): Result<RecipeView>
   recipesCreate(input: unknown): Promise<Result<RecipeView>>
   recipesUpdate(id: unknown, input: unknown): Promise<Result<RecipeView>>
@@ -81,11 +81,12 @@ export interface Handlers {
   recipesImportFromPdf(): Promise<Result<FileImportResult>>
   recipesImportFromPhotos(): Promise<Result<FileImportResult>>
   imagesStageFromFile(): Promise<Result<StageFromFileResult>>
-  categoriesList(): Result<CategorySummary[]>
-  categoriesCreate(input: unknown): Result<Category>
-  categoriesRename(id: unknown, input: unknown): Result<Category>
+  categoriesList(): Result<CategorySummaryView[]>
+  categoriesCreate(input: unknown): Promise<Result<CategoryView>>
+  categoriesRename(id: unknown, input: unknown): Result<CategoryView>
+  categoriesSetPicture(id: unknown, image: unknown): Promise<Result<CategoryView>>
   categoriesReorder(ids: unknown): Result<null>
-  categoriesDelete(id: unknown): Result<null>
+  categoriesDelete(id: unknown): Promise<Result<null>>
   bookmarkletCode(): Result<string>
   bookmarkletCopy(): Promise<Result<null>>
 }
@@ -241,6 +242,13 @@ export function createHandlers(dependencies: HandlerDependencies): Handlers {
     return { imageId, fresh: (await images.store.promote(imageId)) === 'promoted' }
   }
 
+  const stagedReplacement = async (token: string, currentImage: () => ImageId | null): Promise<{ readonly imageId: ImageId; readonly promoted: ImageId | null }> => {
+    const staged = await promoteStaged(token)
+    if (staged.fresh) return { imageId: staged.imageId, promoted: staged.imageId }
+    if (currentImage() !== staged.imageId) throw new AppError(ERRORS.RECIPE_IMAGE_INVALID)
+    return { imageId: staged.imageId, promoted: null }
+  }
+
   const savedOrDiscarded = async <Saved>(requestId: string, promoted: ImageId | null, save: () => Saved): Promise<Saved> => {
     try {
       return save()
@@ -259,6 +267,8 @@ export function createHandlers(dependencies: HandlerDependencies): Handlers {
         recipes.move(ids, categoryId)
         return null
       }),
+    recipesSearch: (query) =>
+      run('recipes.search', () => recipes.search(parseAtBoundary(ERRORS.RECIPE_LIST_INVALID, parseSearchQuery, query)).map(searchHitView)),
     recipesGet: (id) =>
       run('recipes.get', () => recipeView(recipes.get(parseAtBoundary(ERRORS.RECIPE_ID_INVALID, parseRecipeId, id)))),
     recipesCreate: (input) =>
@@ -277,13 +287,9 @@ export function createHandlers(dependencies: HandlerDependencies): Handlers {
         let promoted: ImageId | null = null
         if (image.kind === 'none') change = image
         if (image.kind === 'staged') {
-          const staged = await promoteStaged(image.token)
-          if (staged.fresh) {
-            promoted = staged.imageId
-            change = { kind: 'set', imageId: staged.imageId }
-          } else if (recipes.get(id).image !== staged.imageId) {
-            throw new AppError(ERRORS.RECIPE_IMAGE_INVALID)
-          }
+          const replacement = await stagedReplacement(image.token, () => recipes.get(id).image)
+          promoted = replacement.promoted
+          change = { kind: 'set', imageId: replacement.imageId }
         }
         const updated = await savedOrDiscarded(requestId, promoted, () => recipes.update(id, { ...fields, image: change }))
         if (updated.previousImage !== null && updated.previousImage !== updated.recipe.image) {
@@ -332,24 +338,47 @@ export function createHandlers(dependencies: HandlerDependencies): Handlers {
         const staged = await stagePickedPicture({ picker: importing.filePicker, reader: importing.fileReader, stager: images.stager })
         return staged === null ? { kind: 'cancelled' } : { kind: 'staged', ...staged }
       }),
-    categoriesList: () => run('categories.list', () => categories.list()),
+    categoriesList: () => run('categories.list', () => categories.list().map(categorySummaryView)),
     categoriesCreate: (input) =>
-      run('categories.create', () => categories.create(parseAtBoundary(ERRORS.CATEGORY_NAME_INVALID, parseCategoryNameInput, input).name)),
+      runAsync('categories.create', async (requestId) => {
+        const { image, ...fields } = parseAtBoundary(ERRORS.CATEGORY_NAME_INVALID, parseCreateCategoryInput, input)
+        if (image.kind === 'none') return categoryView(categories.create({ ...fields, image: null }))
+        const { imageId, fresh } = await promoteStaged(image.token)
+        if (!fresh) throw new AppError(ERRORS.RECIPE_IMAGE_INVALID)
+        return categoryView(await savedOrDiscarded(requestId, imageId, () => categories.create({ ...fields, image: imageId })))
+      }),
     categoriesRename: (id, input) =>
       run('categories.rename', () =>
-        categories.rename(
-          parseAtBoundary(ERRORS.CATEGORY_ID_INVALID, parseCategoryId, id),
-          parseAtBoundary(ERRORS.CATEGORY_NAME_INVALID, parseCategoryNameInput, input).name,
+        categoryView(
+          categories.rename(
+            parseAtBoundary(ERRORS.CATEGORY_ID_INVALID, parseCategoryId, id),
+            parseAtBoundary(ERRORS.CATEGORY_NAME_INVALID, parseCategoryNameInput, input).name,
+          ),
         ),
       ),
+    categoriesSetPicture: (rawId, rawImage) =>
+      runAsync('categories.setPicture', async (requestId) => {
+        const id = parseAtBoundary(ERRORS.CATEGORY_ID_INVALID, parseCategoryId, rawId)
+        const image = parseAtBoundary(ERRORS.RECIPE_IMAGE_INVALID, parseCategoryPictureInput, rawImage)
+        const replacement =
+          image.kind === 'staged'
+            ? await stagedReplacement(image.token, () => categories.list().find((category) => category.id === id)?.image ?? null)
+            : { imageId: null, promoted: null }
+        const updated = await savedOrDiscarded(requestId, replacement.promoted, () => categories.setPicture(id, replacement.imageId))
+        if (updated.previousImage !== null && updated.previousImage !== updated.category.image) {
+          await removeQuietly(updated.previousImage, 'replaced section picture could not be deleted', requestId)
+        }
+        return categoryView(updated.category)
+      }),
     categoriesReorder: (ids) =>
       run('categories.reorder', () => {
         categories.reorder(parseAtBoundary(ERRORS.CATEGORY_ORDER_INVALID, parseCategoryOrder, ids))
         return null
       }),
     categoriesDelete: (id) =>
-      run('categories.delete', () => {
-        categories.delete(parseAtBoundary(ERRORS.CATEGORY_ID_INVALID, parseCategoryId, id))
+      runAsync('categories.delete', async (requestId) => {
+        const removed = categories.delete(parseAtBoundary(ERRORS.CATEGORY_ID_INVALID, parseCategoryId, id))
+        if (removed !== null) await removeQuietly(removed, 'deleted section picture could not be deleted', requestId)
         return null
       }),
     bookmarkletCode: () => run('bookmarklet.code', () => bookmarkletUrl()),

@@ -39,7 +39,7 @@ describe('openDatabase', () => {
 
     const second = storeOn(openDatabase(path))
     expect(second.recipes.list()).toEqual([summaryOf(kept)])
-    expect(countRows(second.db, 'categories')).toBe(6)
+    expect(countRows(second.db, 'categories')).toBe(7)
     second.db.close()
   })
 
@@ -47,7 +47,7 @@ describe('openDatabase', () => {
     const db = openDatabase(':memory:')
     runMigrations(db)
     runMigrations(db)
-    expect(countRows(db, 'categories')).toBe(6)
+    expect(countRows(db, 'categories')).toBe(7)
     expect(db.pragma('user_version', { simple: true })).toBe(1)
     db.close()
   })
@@ -64,7 +64,7 @@ describe('openDatabase', () => {
     after.close()
   })
 
-  it('seeds the six categories at positions 1 to 6 in order', () => {
+  it('seeds the seven categories at positions 1 to 7 in order', () => {
     const db = openDatabase(':memory:')
     const rows = db.prepare('SELECT name, position FROM categories ORDER BY position').all()
     expect(rows).toEqual(SEEDED_CATEGORY_NAMES.map((name, index) => ({ name, position: index + 1 })))
@@ -73,7 +73,7 @@ describe('openDatabase', () => {
 
   it('rejects a category name that differs only by case at the database level', () => {
     const db = openDatabase(':memory:')
-    expect(() => db.prepare("INSERT INTO categories (name, position) VALUES ('MAINS', 7)").run()).toThrow(/UNIQUE/)
+    expect(() => db.prepare("INSERT INTO categories (name, position, color) VALUES ('MAINS', 8, 'stone')").run()).toThrow(/UNIQUE/)
     db.close()
   })
 

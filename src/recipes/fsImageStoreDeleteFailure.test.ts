@@ -49,7 +49,7 @@ describe('cleanup when a delete fails', () => {
     sandbox.put('stored', kept)
     sandbox.put('stored', STUCK)
     sandbox.put('stored', imageIdNumbered(3))
-    await expect(cleanupImages({ recipes: store.recipes, store: createFsImageStore({ folders: sandbox.folders, newId: () => kept, logger }), logger })).resolves.toBeUndefined()
+    await expect(cleanupImages({ recipes: store.recipes, categories: store.categories, store: createFsImageStore({ folders: sandbox.folders, newId: () => kept, logger }), logger })).resolves.toBeUndefined()
     expect(sandbox.has('stored', kept)).toBe(true)
     expect(sandbox.has('stored', imageIdNumbered(3))).toBe(false)
   })

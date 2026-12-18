@@ -2,8 +2,9 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { categoryNameSchema } from '../recipes/category'
+import { RECIPE_LAYOUTS } from '../recipes/recipe'
 import { imageFileName } from '../images/imageFiles'
-import { applyAndReopen, newUserData, openCookbookIn, openTempCookbook, populate, userDataOf } from '../testSupport/cookbookSupport'
+import { PHOTO_JPEG, applyAndReopen, newUserData, openCookbookIn, openTempCookbook, populate, userDataOf } from '../testSupport/cookbookSupport'
 import type { TestCookbook } from '../testSupport/cookbookSupport'
 import { recipeInput } from '../testSupport/fixtures'
 import type { TempDirectory } from '../testSupport/fixtures'
@@ -55,6 +56,26 @@ describe('export then import into another install', () => {
     }
   })
 
+  it('keeps each section\'s colour and picture and each recipe\'s layout', async () => {
+    const picture = source.addPicture(PHOTO_JPEG)
+    const jams = source.store.categories.create({ name: categoryNameSchema.parse('Jams'), color: 'apricot', image: picture })
+    for (const [index, layout] of RECIPE_LAYOUTS.entries()) {
+      source.store.recipes.create(recipeInput(jams.id, { title: `Recipe ${index}`, layout }))
+    }
+    const { exported, reopened } = await moveCookbook()
+    try {
+      expect(exported.pictures).toBe(1)
+      const section = reopened.store.categories.list().find((category) => category.name === 'Jams')
+      expect(section).toMatchObject({ color: 'apricot', image: picture })
+      expect(reopened.store.categories.list().map((category) => category.color)).toEqual(source.store.categories.list().map((category) => category.color))
+      expect(reopened.store.recipes.list().map((summary) => summary.layout).sort()).toEqual([...RECIPE_LAYOUTS].sort())
+      const folder = liveCookbookPaths(userDataOf(destinationDirectory)).images
+      expect(Buffer.compare(readFileSync(join(folder, imageFileName(picture))), PHOTO_JPEG)).toBe(0)
+    } finally {
+      reopened.close()
+    }
+  })
+
   it('preserves multi-line notes, empty ingredient lists, quotes and non-ASCII text', async () => {
     populate(source)
     const { reopened } = await moveCookbook()
@@ -82,7 +103,7 @@ describe('export then import into another install', () => {
   })
 
   it('imports an empty cookbook with its customised categories', async () => {
-    source.store.categories.create(categoryNameSchema.parse('Snacks'))
+    source.store.categories.create({ name: categoryNameSchema.parse('Snacks'), color: 'stone', image: null })
     source.store.categories.reorder(source.store.categories.list().map((category) => category.id).reverse())
     const { imported, reopened } = await moveCookbook()
     try {

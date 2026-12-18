@@ -6,12 +6,19 @@ import type { ImageId } from '../images'
 
 export const RECIPE_LIMITS = { titleChars: 300, totalTimeChars: 300, yieldChars: 300, rows: 500, rowChars: 2000, notesChars: 10000 } as const
 
+export const RECIPE_LAYOUTS = ['sidebar', 'standard', 'across', 'spread', 'photo', 'opener', 'encyclopedia'] as const
+
+export const recipeLayoutSchema = z.enum(RECIPE_LAYOUTS)
+
+export type RecipeLayout = z.infer<typeof recipeLayoutSchema>
+
 const text = z.string().trim().min(1)
 const row = text.max(RECIPE_LIMITS.rowChars)
 
 const recipeFieldsShape = {
   title: text.max(RECIPE_LIMITS.titleChars),
   categoryId: categoryIdSchema,
+  layout: recipeLayoutSchema,
   totalTime: z.string().trim().max(RECIPE_LIMITS.totalTimeChars),
   yield: z.string().trim().max(RECIPE_LIMITS.yieldChars),
   ingredients: z.array(row).max(RECIPE_LIMITS.rows).readonly(),
@@ -23,8 +30,11 @@ const noPicture = z.object({ kind: z.literal('none') })
 const stagedPicture = z.object({ kind: z.literal('staged'), token: z.string() })
 const keptPicture = z.object({ kind: z.literal('keep') })
 
+/** A picture choice for something that has none yet: no picture, or a staged one. */
+export const newPictureSchema = z.discriminatedUnion('kind', [noPicture, stagedPicture])
+
 export const createRecipeInputSchema = z
-  .object({ ...recipeFieldsShape, image: z.discriminatedUnion('kind', [noPicture, stagedPicture]) })
+  .object({ ...recipeFieldsShape, image: newPictureSchema })
   .readonly()
 
 export const updateRecipeInputSchema = z
@@ -49,6 +59,7 @@ export interface Recipe {
   readonly id: RecipeId
   readonly title: string
   readonly categoryId: CategoryId
+  readonly layout: RecipeLayout
   readonly totalTime: string
   readonly yield: string
   readonly ingredients: readonly string[]
@@ -64,15 +75,11 @@ export interface RecipeSummary {
   readonly id: RecipeId
   readonly title: string
   readonly categoryId: CategoryId
+  readonly layout: RecipeLayout
   readonly image: ImageId | null
   readonly totalTime: string
   readonly yield: string
   readonly updatedAt: string
-}
-
-export interface Category {
-  readonly id: CategoryId
-  readonly name: string
 }
 
 export function parseCreateRecipeInput(value: unknown): CreateRecipeInput {
@@ -88,6 +95,7 @@ export const recipeSchema = z
     id: recipeIdSchema,
     title: z.string(),
     categoryId: categoryIdSchema,
+    layout: recipeLayoutSchema,
     totalTime: z.string(),
     yield: z.string(),
     ingredients: z.array(z.string()).readonly(),

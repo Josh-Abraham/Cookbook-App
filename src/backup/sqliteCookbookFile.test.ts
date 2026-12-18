@@ -104,7 +104,7 @@ describe('export file contents', () => {
   it('exports an empty cookbook with its categories', async () => {
     const target = join(cookbook.directory.path, 'empty.cookbook')
     expect(await cookbook.export(target)).toEqual({ recipes: 0, pictures: 0, missingPictures: 0 })
-    expect(readFrom(target, (file) => file.prepare('SELECT COUNT(*) AS total FROM categories').get())).toEqual({ total: 6 })
+    expect(readFrom(target, (file) => file.prepare('SELECT COUNT(*) AS total FROM categories').get())).toEqual({ total: 7 })
   })
 
   it('does not change the live database or any picture', async () => {

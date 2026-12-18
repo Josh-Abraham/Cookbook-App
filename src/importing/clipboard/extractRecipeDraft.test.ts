@@ -305,7 +305,7 @@ describe('size limits (amendment K)', () => {
   it('produces a draft the save boundary accepts, even from oversized input', () => {
     const rows = Array.from({ length: RECIPE_LIMITS.rows + 10 }, () => 'x'.repeat(RECIPE_LIMITS.rowChars + 10))
     const draft = completeDraft({ name: 'n'.repeat(RECIPE_LIMITS.titleChars + 10), recipeIngredient: rows, recipeInstructions: rows })
-    expect(() => parseCreateRecipeInput({ ...draft, categoryId: 1, image: { kind: 'none' } })).not.toThrow()
+    expect(() => parseCreateRecipeInput({ ...draft, categoryId: 1, layout: 'sidebar', image: { kind: 'none' } })).not.toThrow()
   })
 
   it('keeps exactly-at-limit input unchanged', () => {

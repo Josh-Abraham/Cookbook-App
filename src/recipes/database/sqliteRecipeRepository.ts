@@ -3,19 +3,21 @@ import { fold } from '../fold'
 import { parseCategoryId, parseRecipeId } from '../ids'
 import type { CategoryId, RecipeId } from '../ids'
 import type { ImageId } from '../../images'
-import { recipeSchema } from '../recipe'
+import { recipeLayoutSchema, recipeSchema } from '../recipe'
 import type { ImageChange, NewRecipe, Recipe, RecipeEdit, RecipeFields, RecipeSummary } from '../recipe'
-import type { RecipeFilter } from '../recipeListing'
+import type { RecipeFilter, RecipeSearchHit } from '../recipeListing'
 import type { RecipeRepository, UpdatedRecipe } from '../repository'
 import { AppError } from '../../errors/appError'
 import { ERRORS } from '../../errors/catalogue'
-import { imageFileName, imageIdOfFileName } from '../../images'
+import { imageFileName } from '../../images'
 import { guardDatabase } from './guard'
+import { imageOfColumn } from './imageColumn'
 
 export interface RecipeRow {
   readonly id: number
   readonly title: string
   readonly category_id: number
+  readonly layout: string
   readonly total_time: string
   readonly yield: string
   readonly notes: string
@@ -24,7 +26,7 @@ export interface RecipeRow {
   readonly updated_at: string
 }
 
-type SummaryRow = Pick<RecipeRow, 'id' | 'title' | 'category_id' | 'total_time' | 'yield' | 'image_file' | 'updated_at'>
+type SummaryRow = Pick<RecipeRow, 'id' | 'title' | 'category_id' | 'layout' | 'total_time' | 'yield' | 'image_file' | 'updated_at'>
 
 type ChildTable = 'ingredients' | 'instructions'
 
@@ -35,20 +37,29 @@ function containsPattern(query: string): string {
   return `%${escaped}%`
 }
 
-const SUMMARY_COLUMNS = 'id, title, category_id, total_time, yield, image_file, updated_at'
+const SUMMARY_COLUMNS = 'id, title, category_id, layout, total_time, yield, image_file, updated_at'
 
-const SEARCH_CONDITION = `(fold(title) LIKE @pattern ESCAPE '${LIKE_ESCAPE}'
-  OR fold(notes) LIKE @pattern ESCAPE '${LIKE_ESCAPE}'
-  OR EXISTS (SELECT 1 FROM ingredients WHERE ingredients.recipe_id = recipes.id AND fold(ingredients.text) LIKE @pattern ESCAPE '${LIKE_ESCAPE}'))`
+const containsText = (column: string): string => `fold(${column}) LIKE @pattern ESCAPE '${LIKE_ESCAPE}'`
+
+const FIRST_MATCHING_INGREDIENT = `(SELECT text FROM ingredients WHERE recipe_id = recipes.id AND ${containsText('text')} ORDER BY position LIMIT 1)`
+
+const SEARCH_SQL = `SELECT recipes.id, recipes.title, recipes.category_id, recipes.layout, recipes.total_time, recipes.yield, recipes.image_file, recipes.updated_at,
+    CASE
+      WHEN ${containsText('recipes.title')} THEN 'title'
+      WHEN ${FIRST_MATCHING_INGREDIENT} IS NOT NULL THEN 'ingredient'
+      WHEN EXISTS (SELECT 1 FROM instructions WHERE recipe_id = recipes.id AND ${containsText('text')}) THEN 'method'
+      WHEN ${containsText('recipes.notes')} THEN 'notes'
+    END AS match_kind,
+    ${FIRST_MATCHING_INGREDIENT} AS ingredient_text
+  FROM recipes JOIN categories ON categories.id = recipes.category_id
+  WHERE match_kind IS NOT NULL
+  ORDER BY categories.position, recipes.title COLLATE NOCASE, recipes.id`
+
+type SearchRow = SummaryRow & { readonly match_kind: 'title' | 'ingredient' | 'method' | 'notes'; readonly ingredient_text: string | null }
 
 export interface SqliteRecipeRepositoryOptions {
   readonly db: Database
   readonly now: () => Date
-}
-
-/** A column value that is not a valid picture name reads as no picture, so one bad row cannot stop the library loading; the next save overwrites it. */
-function imageOfColumn(fileName: string | null): ImageId | null {
-  return fileName === null ? null : imageIdOfFileName(fileName)
 }
 
 /** Builds the validated Recipe from its stored row and child rows. */
@@ -57,6 +68,7 @@ export function recipeOfRows(row: RecipeRow, ingredients: readonly string[], ins
     id: row.id,
     title: row.title,
     categoryId: row.category_id,
+    layout: row.layout,
     totalTime: row.total_time,
     yield: row.yield,
     ingredients,
@@ -75,6 +87,7 @@ export function createSqliteRecipeRepository(options: SqliteRecipeRepositoryOpti
     id: parseRecipeId(row.id),
     title: row.title,
     categoryId: parseCategoryId(row.category_id),
+    layout: recipeLayoutSchema.parse(row.layout),
     image: imageOfColumn(row.image_file),
     totalTime: row.total_time,
     yield: row.yield,
@@ -127,11 +140,11 @@ export function createSqliteRecipeRepository(options: SqliteRecipeRepositoryOpti
     requireCategory(input.categoryId)
     const timestamp = now().toISOString()
     const result = db
-      .prepare<[string, number, string, string, string, string | null, string, string]>(
-        `INSERT INTO recipes (title, category_id, total_time, yield, notes, image_file, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      .prepare<[string, number, string, string, string, string, string | null, string, string]>(
+        `INSERT INTO recipes (title, category_id, layout, total_time, yield, notes, image_file, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(input.title, input.categoryId, input.totalTime, input.yield, input.notes, imageFileOf(input.image), timestamp, timestamp)
+      .run(input.title, input.categoryId, input.layout, input.totalTime, input.yield, input.notes, imageFileOf(input.image), timestamp, timestamp)
     const id = parseRecipeId(Number(result.lastInsertRowid))
     replaceChildren(id, input)
     return readRecipe(id)
@@ -141,11 +154,11 @@ export function createSqliteRecipeRepository(options: SqliteRecipeRepositoryOpti
     const previousImage = previousImageOf(id)
     requireCategory(input.categoryId)
     const result = db
-      .prepare<[string, number, string, string, string, string, number]>(
-        `UPDATE recipes SET title = ?, category_id = ?, total_time = ?, yield = ?, notes = ?, updated_at = ?
+      .prepare<[string, number, string, string, string, string, string, number]>(
+        `UPDATE recipes SET title = ?, category_id = ?, layout = ?, total_time = ?, yield = ?, notes = ?, updated_at = ?
          WHERE id = ?`,
       )
-      .run(input.title, input.categoryId, input.totalTime, input.yield, input.notes, now().toISOString(), id)
+      .run(input.title, input.categoryId, input.layout, input.totalTime, input.yield, input.notes, now().toISOString(), id)
     if (result.changes === 0) throw new AppError(ERRORS.RECIPE_NOT_FOUND, { params: { id } })
     applyImageChange(id, input.image)
     replaceChildren(id, input)
@@ -169,14 +182,10 @@ export function createSqliteRecipeRepository(options: SqliteRecipeRepositoryOpti
 
   const listSummaries = (filter: RecipeFilter): RecipeSummary[] => {
     const conditions: string[] = []
-    const parameters: { categoryId?: number; pattern?: string } = {}
+    const parameters: { categoryId?: number } = {}
     if (filter.categoryId !== undefined) {
       conditions.push('category_id = @categoryId')
       parameters.categoryId = filter.categoryId
-    }
-    if (filter.query !== undefined && filter.query !== '') {
-      conditions.push(SEARCH_CONDITION)
-      parameters.pattern = containsPattern(filter.query)
     }
     const where = conditions.length === 0 ? '' : `WHERE ${conditions.join(' AND ')}`
     return db
@@ -185,7 +194,21 @@ export function createSqliteRecipeRepository(options: SqliteRecipeRepositoryOpti
       .map(toSummary)
   }
 
+  const searchRecipes = (query: string): RecipeSearchHit[] => {
+    const text = query.trim()
+    if (text === '') return []
+    return db
+      .prepare<{ pattern: string }, SearchRow>(SEARCH_SQL)
+      .all({ pattern: containsPattern(text) })
+      .map((row): RecipeSearchHit => {
+        const recipe = toSummary(row)
+        if (row.match_kind === 'ingredient') return { recipe, match: { kind: 'ingredient', text: row.ingredient_text ?? '' } }
+        return { recipe, match: { kind: row.match_kind } }
+      })
+  }
+
   return {
+    search: (query) => guardDatabase(() => searchRecipes(query)),
     list: (filter = {}) => guardDatabase(() => listSummaries(filter)),
     move: (ids, categoryId) => guardDatabase(() => moveRecipes(ids, categoryId)),
     get: (id) => guardDatabase(() => readRecipe(id)),

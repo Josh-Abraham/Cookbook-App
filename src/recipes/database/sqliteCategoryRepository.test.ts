@@ -3,6 +3,7 @@ import { parseCategoryNameInput } from '../category'
 import { parseCategoryId } from '../ids'
 import type { CategoryId } from '../ids'
 import { AppError } from '../../errors/appError'
+import { imageIdNumbered } from '../../testSupport/imageFolderSupport'
 import { SEEDED_CATEGORY_NAMES, openTestStore, recipeInput } from '../../testSupport/fixtures'
 import type { TestStore } from '../../testSupport/fixtures'
 
@@ -15,7 +16,11 @@ afterEach(() => {
   store.db.close()
 })
 
+const PICTURE = imageIdNumbered(1)
+const OTHER_PICTURE = imageIdNumbered(2)
+
 const named = (raw: string) => parseCategoryNameInput({ name: raw }).name
+const newSection = (raw: string) => ({ name: named(raw), color: 'stone', image: null }) as const
 
 function appErrorOf(action: () => unknown): AppError {
   try {
@@ -44,13 +49,27 @@ describe('list', () => {
     store.categories.reorder([...idsInOrder()].reverse())
     const listed = store.categories.list()
     expect(listed.map((category) => category.name)).toEqual([...SEEDED_CATEGORY_NAMES].reverse())
-    expect(listed.map((category) => category.recipeCount)).toEqual([0, 0, 2, 0, 0, 0])
+    expect(listed.map((category) => category.recipeCount)).toEqual([0, 0, 0, 2, 0, 0, 0])
+  })
+})
+
+describe('list colours and pictures', () => {
+  it('seeds sage, wheat, rose, sky, lavender, apricot, mint in seed order, none with a picture', () => {
+    const listed = store.categories.list()
+    expect(listed.map((category) => category.color)).toEqual(['sage', 'wheat', 'rose', 'sky', 'lavender', 'apricot', 'mint'])
+    expect(listed.map((category) => category.image)).toEqual([null, null, null, null, null, null, null])
   })
 })
 
 describe('create', () => {
+  it('stores the colour and the picture it was given', () => {
+    const created = store.categories.create({ name: named('Jams'), color: 'apricot', image: PICTURE })
+    expect(created).toMatchObject({ name: 'Jams', color: 'apricot', image: PICTURE })
+    expect(store.categories.list().at(-1)).toMatchObject({ id: created.id, color: 'apricot', image: PICTURE })
+  })
+
   it('trims, returns the category and appends it last', () => {
-    const created = store.categories.create(named('  Preserves  '))
+    const created = store.categories.create(newSection('  Preserves  '))
     expect(created.name).toBe('Preserves')
     expect(namesInOrder().at(-1)).toBe('Preserves')
     expect(store.categories.list().at(-1)).toMatchObject({ id: created.id, recipeCount: 0 })
@@ -58,23 +77,23 @@ describe('create', () => {
 
   it('appends after the highest position even after the last category was deleted', () => {
     store.categories.delete(store.categoryId('Cocktails'))
-    store.categories.create(named('Jams'))
+    store.categories.create(newSection('Jams'))
     store.categories.delete(store.categoryId('Sides'))
-    const next = store.categories.create(named('Pickles'))
+    const next = store.categories.create(newSection('Pickles'))
     expect(namesInOrder().slice(-2)).toEqual(['Jams', 'Pickles'])
     expect(store.categories.list().at(-1)?.id).toBe(next.id)
-    expect(positions().sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5])
+    expect(positions().sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6])
   })
 
   it('appends after a gap in positions', () => {
     store.db.prepare('UPDATE categories SET position = position * 10').run()
-    const created = store.categories.create(named('Gap'))
+    const created = store.categories.create(newSection('Gap'))
     expect(store.categories.list().at(-1)?.id).toBe(created.id)
   })
 
   it('ignores positions when the table was emptied by deleting down and recreating', () => {
     deleteAllExcept(store.categoryId('Mains'))
-    const created = store.categories.create(named('After'))
+    const created = store.categories.create(newSection('After'))
     expect(namesInOrder()).toEqual(['Mains', 'After'])
     expect(created.name).toBe('After')
   })
@@ -85,7 +104,7 @@ describe('create', () => {
     ['upper case', 'SIDES'],
     ['with padding', '  sides  '],
   ])('refuses a name that is taken (%s)', (_label, raw) => {
-    const error = appErrorOf(() => store.categories.create(named(raw)))
+    const error = appErrorOf(() => store.categories.create(newSection(raw)))
     expect(error.code).toBe('CATEGORY_NAME_TAKEN')
     expect(error.status).toBe(409)
     expect(error.userMessage).toBe(`There is already a section called ${named(raw)}.`)
@@ -98,12 +117,12 @@ describe('create', () => {
     ['Café', 'CAFÉ'],
     ['Crème', 'creme'],
   ])('refuses %j when %j is taken, whatever the accent or case', (existing, attempt) => {
-    store.categories.create(named(existing))
-    expect(appErrorOf(() => store.categories.create(named(attempt))).code).toBe('CATEGORY_NAME_TAKEN')
+    store.categories.create(newSection(existing))
+    expect(appErrorOf(() => store.categories.create(newSection(attempt))).code).toBe('CATEGORY_NAME_TAKEN')
   })
 
   it('refuses a name differing only by collapsed whitespace', () => {
-    expect(appErrorOf(() => store.categories.create(named('Soups   &\tSalads'))).code).toBe('CATEGORY_NAME_TAKEN')
+    expect(appErrorOf(() => store.categories.create(newSection('Soups   &\tSalads'))).code).toBe('CATEGORY_NAME_TAKEN')
   })
 
   it.each([
@@ -111,17 +130,17 @@ describe('create', () => {
     ['Ørsted', 'Orsted'],
     ['Æble', 'Aeble'],
   ])('does not treat %j and %j as the same name', (first, second) => {
-    store.categories.create(named(first))
-    expect(store.categories.create(named(second)).name).toBe(second)
+    store.categories.create(newSection(first))
+    expect(store.categories.create(newSection(second)).name).toBe(second)
   })
 
   it('does not change anything when refused', () => {
-    appErrorOf(() => store.categories.create(named('sides')))
+    appErrorOf(() => store.categories.create(newSection('sides')))
     expect(namesInOrder()).toEqual([...SEEDED_CATEGORY_NAMES])
   })
 
   it('accepts a 60 character name', () => {
-    expect(store.categories.create(named('x'.repeat(60))).name).toHaveLength(60)
+    expect(store.categories.create(newSection('x'.repeat(60))).name).toHaveLength(60)
   })
 })
 
@@ -129,8 +148,8 @@ describe('rename', () => {
   it('renames, returns the category and keeps its position and recipes', () => {
     const mains = store.categoryId('Mains')
     store.recipes.create(recipeInput(mains))
-    expect(store.categories.rename(mains, named('  Dinners '))).toEqual({ id: mains, name: 'Dinners' })
-    expect(store.categories.list()[3]).toEqual({ id: mains, name: 'Dinners', recipeCount: 1 })
+    expect(store.categories.rename(mains, named('  Dinners '))).toEqual({ id: mains, name: 'Dinners', color: 'sky', image: null })
+    expect(store.categories.list()[3]).toEqual({ id: mains, name: 'Dinners', color: 'sky', image: null, recipeCount: 1 })
   })
 
   it('allows changing only the case of its own name', () => {
@@ -140,7 +159,7 @@ describe('rename', () => {
   })
 
   it('allows changing only the accents of its own name', () => {
-    const created = store.categories.create(named('Café'))
+    const created = store.categories.create(newSection('Café'))
     expect(store.categories.rename(created.id, named('Cafe')).name).toBe('Cafe')
   })
 
@@ -156,7 +175,7 @@ describe('rename', () => {
   })
 
   it('refuses another category name that differs only by accent', () => {
-    const created = store.categories.create(named('Éclairs'))
+    const created = store.categories.create(newSection('Éclairs'))
     const sides = store.categoryId('Sides')
     expect(appErrorOf(() => store.categories.rename(sides, named('eclairs'))).code).toBe('CATEGORY_NAME_TAKEN')
     expect(created.name).toBe('Éclairs')
@@ -169,12 +188,38 @@ describe('rename', () => {
   })
 })
 
+describe('setPicture', () => {
+  const sides = (): CategoryId => store.categoryId('Sides')
+
+  it('sets a first picture with no previous one', () => {
+    const updated = store.categories.setPicture(sides(), PICTURE)
+    expect(updated).toEqual({ category: { id: sides(), name: 'Sides', color: 'rose', image: PICTURE }, previousImage: null })
+  })
+
+  it('reports the picture it replaced, then the one it removed, and keeps the colour', () => {
+    store.categories.setPicture(sides(), PICTURE)
+    expect(store.categories.setPicture(sides(), OTHER_PICTURE).previousImage).toBe(PICTURE)
+    const removed = store.categories.setPicture(sides(), null)
+    expect(removed.previousImage).toBe(OTHER_PICTURE)
+    expect(removed.category).toMatchObject({ color: 'rose', image: null })
+  })
+
+  it('keeps the picture when the section is renamed', () => {
+    store.categories.setPicture(sides(), PICTURE)
+    expect(store.categories.rename(sides(), named('Accompaniments')).image).toBe(PICTURE)
+  })
+
+  it('reports CATEGORY_NOT_FOUND for a missing id', () => {
+    expect(appErrorOf(() => store.categories.setPicture(parseCategoryId(9999), PICTURE)).code).toBe('CATEGORY_NOT_FOUND')
+  })
+})
+
 describe('reorder', () => {
   it('rewrites positions to the given order', () => {
     const reversed = [...idsInOrder()].reverse()
     store.categories.reorder(reversed)
     expect(idsInOrder()).toEqual(reversed)
-    expect(positions().sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5])
+    expect(positions().sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6])
   })
 
   it('accepts the current order unchanged', () => {
@@ -187,7 +232,7 @@ describe('reorder', () => {
     ['a stale list missing one id', (ids: readonly CategoryId[]) => ids.slice(1)],
     ['a list with an unknown extra id', (ids: readonly CategoryId[]) => [...ids, parseCategoryId(9999)]],
     ['a list with an unknown id replacing one', (ids: readonly CategoryId[]) => [parseCategoryId(9999), ...ids.slice(1)]],
-    ['a same-length list with a duplicate', (ids: readonly CategoryId[]) => [...ids.slice(0, 5), ids[0] ?? parseCategoryId(1)]],
+    ['a same-length list with a duplicate', (ids: readonly CategoryId[]) => [...ids.slice(0, 6), ids[0] ?? parseCategoryId(1)]],
     ['a list repeating every id twice', (ids: readonly CategoryId[]) => [...ids, ...ids]],
     ['an empty list', () => []],
   ])('refuses %s and changes nothing', (_label, build) => {
@@ -206,23 +251,29 @@ describe('reorder', () => {
 })
 
 describe('delete', () => {
+  it('returns the deleted section\'s picture, and null when it had none', () => {
+    const jams = store.categories.create({ name: named('Jams'), color: 'mint', image: PICTURE })
+    expect(store.categories.delete(jams.id)).toBe(PICTURE)
+    expect(store.categories.delete(store.categoryId('Cocktails'))).toBeNull()
+  })
+
   it('removes an empty category and compacts the remaining positions', () => {
     store.categories.delete(store.categoryId('Soups & Salads'))
-    expect(namesInOrder()).toEqual(['Breakfasts', 'Sides', 'Mains', 'Desserts & Baked Goods', 'Cocktails'])
-    expect(store.db.prepare<[], { position: number }>('SELECT position FROM categories ORDER BY position').all().map((row) => row.position)).toEqual([0, 1, 2, 3, 4])
+    expect(namesInOrder()).toEqual(['Breakfasts', 'Sides', 'Mains', 'Desserts & Baked Goods', 'Holiday Bakes', 'Cocktails'])
+    expect(store.db.prepare<[], { position: number }>('SELECT position FROM categories ORDER BY position').all().map((row) => row.position)).toEqual([0, 1, 2, 3, 4, 5])
   })
 
   it('compacts positions that had gaps', () => {
     store.db.prepare('UPDATE categories SET position = position * 10').run()
     store.categories.delete(store.categoryId('Breakfasts'))
-    expect(store.db.prepare<[], { position: number }>('SELECT position FROM categories ORDER BY position').all().map((row) => row.position)).toEqual([0, 1, 2, 3, 4])
+    expect(store.db.prepare<[], { position: number }>('SELECT position FROM categories ORDER BY position').all().map((row) => row.position)).toEqual([0, 1, 2, 3, 4, 5])
   })
 
   it('keeps the user order when compacting after a reorder', () => {
     const reversed = [...idsInOrder()].reverse()
     store.categories.reorder(reversed)
     store.categories.delete(store.categoryId('Sides'))
-    expect(namesInOrder()).toEqual(['Cocktails', 'Desserts & Baked Goods', 'Mains', 'Soups & Salads', 'Breakfasts'])
+    expect(namesInOrder()).toEqual(['Cocktails', 'Holiday Bakes', 'Desserts & Baked Goods', 'Mains', 'Soups & Salads', 'Breakfasts'])
   })
 
   it('refuses a category with recipes, naming it, and keeps everything', () => {

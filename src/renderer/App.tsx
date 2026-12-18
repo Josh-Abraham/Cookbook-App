@@ -1,204 +1,74 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ApiError, FileImportResult, RecipeSummaryView, RecipeView, Result } from '../ipc/contract'
-import type { CategorySummary } from '../recipes'
-import type { UpdateRecipeInput } from '../recipes'
-import type { FileImportOutcome, ImportOutcome, PasteImportResult, RecipeDraft, StagedPicture } from '../importing'
-import { BookmarkletSetup } from './BookmarkletSetup'
-import { ImportBox } from './ImportBox'
-import { RecipeEditor } from './RecipeEditor'
-import { RecipeList } from './RecipeList'
+import { useCallback, useEffect, useState } from 'react'
+import type { CategorySummaryView, RecipeSummaryView } from '../ipc/contract'
+import { HeaderActions } from './addRecipe/HeaderActions'
+import { useRecipeFlow } from './addRecipe/useRecipeFlow'
+import { BookScreen } from './BookScreen'
+import { CoverScreen } from './book/CoverScreen'
+import { Desk } from './book/Desk'
+import type { BookPage } from './book/bookPage'
+import './book/book.css'
+import { recipeCountLabel } from './sections/sectionLook'
+import { describeError } from './shared/describeError'
 
-interface EditorScreen {
-  readonly kind: 'editor'
-  readonly editorKey: string
-  readonly recipe: RecipeView | null
-  readonly importedDraft: RecipeDraft | null
-  readonly notice: string | null
-}
+type Screen = { readonly kind: 'cover' } | { readonly kind: 'book'; readonly page: BookPage }
 
-type Screen = { readonly kind: 'list' } | EditorScreen
-
-function describe(error: ApiError): string {
-  return error.userMessage ?? error.message
-}
-
-type Imported = ImportOutcome | PasteImportResult | FileImportOutcome
-
-type ScanKind = 'a photo' | 'a scanned PDF'
-
-const PROOFREAD_REQUEST = 'Check for misread words.'
-const HANDWRITING_PROOFREAD_REQUEST = 'Check quantities and spelling.'
-const HANDWRITING_UNAVAILABLE_NOTICE = "Handwriting reading isn't working on this computer."
-const HANDWRITING_SKIPPED_NOTICE = 'Some pages were too many to read as handwriting.'
-
-function readFromHandwriting(imported: Imported): boolean {
-  return 'handwritingReader' in imported && imported.handwritingReader === 'used'
-}
-
-function originNotice(imported: Imported, scanKind: ScanKind | null): string | null {
-  if (readFromHandwriting(imported)) return 'Read from handwriting'
-  if ('readVia' in imported && imported.readVia === 'ocr' && scanKind !== null) return `Read from ${scanKind}`
-  if (!('source' in imported)) return null
-  return imported.source === 'text' ? 'Imported from copied text' : 'Imported from Send to Cookbook'
-}
-
-function proofreadRequest(imported: Imported): string {
-  if (readFromHandwriting(imported)) return HANDWRITING_PROOFREAD_REQUEST
-  return 'readVia' in imported && imported.readVia === 'ocr' ? PROOFREAD_REQUEST : ''
-}
-
-function handwritingWarnings(imported: Imported): string[] {
-  if (!('handwritingReader' in imported)) return []
-  return [
-    ...(imported.handwritingReader === 'unavailable' ? [HANDWRITING_UNAVAILABLE_NOTICE] : []),
-    ...(imported.handwritingSkipped === undefined ? [] : [HANDWRITING_SKIPPED_NOTICE]),
-  ]
-}
-
-function noticeFor(imported: Imported, scanKind: ScanKind | null): string | null {
-  const origin = originNotice(imported, scanKind)
-  const sentences = [proofreadRequest(imported), ...handwritingWarnings(imported)].filter((sentence) => sentence !== '')
-  const tail = sentences.map((sentence) => ` ${sentence}`).join('')
-  if (imported.kind === 'complete') return origin === null && tail === '' ? null : `${origin ?? 'Imported'}.${tail}`
-  const missing = `the recipe is missing: ${imported.missing.join(', ')}. Add what is missing before saving.`
-  return `${origin ?? 'Imported'}, but ${missing}${tail}`
-}
+const CONTENTS_PAGE: BookPage = { kind: 'contents' }
 
 export function App() {
   const [recipes, setRecipes] = useState<readonly RecipeSummaryView[]>([])
-  const [categories, setCategories] = useState<readonly CategorySummary[]>([])
-  const [screen, setScreen] = useState<Screen>({ kind: 'list' })
+  const [categories, setCategories] = useState<readonly CategorySummaryView[] | null>(null)
+  const [screen, setScreen] = useState<Screen>({ kind: 'cover' })
   const [errorText, setErrorText] = useState<string | null>(null)
-  const [importing, setImporting] = useState(false)
-  const draftCounter = useRef(0)
 
   const refresh = useCallback(async (): Promise<void> => {
     const [recipeResult, categoryResult] = await Promise.all([window.api.recipes.list(), window.api.categories.list()])
     if (recipeResult.ok) setRecipes(recipeResult.value)
     if (categoryResult.ok) setCategories(categoryResult.value)
     const failure = [recipeResult, categoryResult].find((result) => !result.ok)
-    setErrorText(failure !== undefined && !failure.ok ? describe(failure.error) : null)
+    setErrorText(failure !== undefined && !failure.ok ? describeError(failure.error) : null)
   }, [])
 
   useEffect(() => {
     void refresh()
   }, [refresh])
 
-  const finish = async (result: Result<unknown>): Promise<void> => {
-    if (!result.ok) {
-      setErrorText(describe(result.error))
-      return
-    }
-    await refresh()
-    setScreen({ kind: 'list' })
-  }
+  const recipeFlow = useRecipeFlow({
+    categories,
+    onNavigate: (page) => setScreen({ kind: 'book', page }),
+    onChanged: refresh,
+    onError: setErrorText,
+  })
 
-  const runImport = async (call: () => Promise<Result<Imported | null>>, scanKind: ScanKind | null = null): Promise<void> => {
-    setImporting(true)
+  const showBook = (page: BookPage): void => {
+    recipeFlow.close()
     setErrorText(null)
-    try {
-      const result = await call()
-      if (!result.ok) {
-        setErrorText(describe(result.error))
-        return
-      }
-      if (result.value === null) return
-      draftCounter.current += 1
-      setScreen({
-        kind: 'editor',
-        editorKey: `draft-${draftCounter.current}`,
-        recipe: null,
-        importedDraft: result.value.draft,
-        notice: noticeFor(result.value, scanKind),
-      })
-    } finally {
-      setImporting(false)
-    }
+    setScreen({ kind: 'book', page })
   }
 
-  const importedOrNull = (result: Result<FileImportResult>): Result<Imported | null> => {
-    if (!result.ok) return result
-    return { ok: true, value: result.value.kind === 'imported' ? result.value.outcome : null }
-  }
-
-  const save = async (recipe: RecipeView | null, input: UpdateRecipeInput): Promise<void> => {
-    const result =
-      recipe === null
-        ? await window.api.recipes.create({ ...input, image: input.image.kind === 'keep' ? { kind: 'none' } : input.image })
-        : await window.api.recipes.update(recipe.id, input)
-    await finish(result)
-  }
-
-  const choosePicture = async (): Promise<StagedPicture | null> => {
-    const result = await window.api.images.stageFromFile()
-    if (!result.ok) {
-      setErrorText(describe(result.error))
-      return null
-    }
-    setErrorText(null)
-    return result.value.kind === 'staged' ? { token: result.value.token, imageUrl: result.value.imageUrl } : null
-  }
-
-  const edit = async (summary: RecipeSummaryView): Promise<void> => {
-    setErrorText(null)
-    const result = await window.api.recipes.get(summary.id)
-    if (!result.ok) {
-      setErrorText(describe(result.error))
-      return
-    }
-    setScreen({ kind: 'editor', editorKey: `recipe-${summary.id}`, recipe: result.value, importedDraft: null, notice: null })
-  }
-
-  const remove = async (recipe: RecipeSummaryView): Promise<void> => {
-    if (!window.confirm(`Delete "${recipe.title}"? This cannot be undone.`)) return
-    await finish(await window.api.recipes.delete(recipe.id))
-  }
-
-  const firstCategory = categories[0]
-  if (firstCategory === undefined) return <p>{errorText ?? 'Loading...'}</p>
+  const currentPage = screen.kind === 'book' ? screen.page : CONTENTS_PAGE
+  const addRecipe = (): void => recipeFlow.start(currentPage, currentPage.kind === 'section' ? currentPage.categoryId : null)
+  const openRecipeId = currentPage.kind === 'recipe' ? currentPage.recipeId : null
 
   return (
-    <main>
-      <h1>Cookbook</h1>
-      {screen.kind === 'list' ? (
-        <>
-          {errorText === null ? null : <p role="alert">{errorText}</p>}
-          <ImportBox
-            busy={importing}
-            onPaste={() => void runImport(() => window.api.recipes.importFromClipboard())}
-            onImportPdf={() => void runImport(async () => importedOrNull(await window.api.recipes.importFromPdf()), 'a scanned PDF')}
-            onImportPhotos={() => void runImport(async () => importedOrNull(await window.api.recipes.importFromPhotos()), 'a photo')}
+    <Desk
+      countText={recipeCountLabel(recipes.length)}
+      errorText={errorText}
+      actions={
+        screen.kind === 'cover' ? null : (
+          <HeaderActions
+            page={screen.page}
+            openRecipe={recipes.find((recipe) => recipe.id === openRecipeId)}
+            recipeFlow={recipeFlow}
+            onAddRecipe={addRecipe}
           />
-          <BookmarkletSetup />
-          <RecipeList
-            recipes={recipes}
-            categories={categories}
-            disabled={importing}
-            onNew={() => {
-              setErrorText(null)
-              setScreen({ kind: 'editor', editorKey: 'new', recipe: null, importedDraft: null, notice: null })
-            }}
-            onEdit={(recipe) => void edit(recipe)}
-            onDelete={(recipe) => void remove(recipe)}
-          />
-        </>
+        )
+      }
+    >
+      {screen.kind === 'book' && categories !== null ? (
+        <BookScreen categories={categories} recipes={recipes} page={screen.page} onNavigate={showBook} recipeFlow={recipeFlow} onChanged={refresh} onError={setErrorText} />
       ) : (
-        <RecipeEditor
-          key={screen.editorKey}
-          recipe={screen.recipe}
-          importedDraft={screen.importedDraft}
-          notice={screen.notice}
-          categories={categories}
-          defaultCategoryId={firstCategory.id}
-          errorText={errorText}
-          onSave={(input) => save(screen.recipe, input)}
-          onChoosePicture={choosePicture}
-          onCancel={() => {
-            setErrorText(null)
-            setScreen({ kind: 'list' })
-          }}
-        />
+        <CoverScreen onOpen={() => showBook(CONTENTS_PAGE)} onAddRecipe={addRecipe} />
       )}
-    </main>
+    </Desk>
   )
 }

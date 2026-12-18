@@ -11,7 +11,9 @@
     "depcruise": "depcruise src --config .dependency-cruiser.cjs",
     "test": "node scripts/run-tests.mjs run",
     "reader:fetch": "node scripts/fetchHandwritingReader.mjs",
-    "fixtures:generate": "electron src/importing/fixtures/generateFixtures.mjs"
+    "fixtures:generate": "electron src/importing/fixtures/generateFixtures.mjs",
+    "dist:win": "npm run reader:fetch -- --platform win32-x64 && node scripts/packaging/fetchWindowsCanvas.mjs && npm run build && electron-builder --win --x64",
+    "dist:mac-dir": "npm run build && electron-builder --mac dir --arm64"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
@@ -21,12 +23,19 @@
     "@vitejs/plugin-react": "^6.3.1",
     "dependency-cruiser": "18.9.1",
     "electron": "^45.8.1",
+    "electron-builder": "26.18.0",
     "electron-vite": "^6.0.0",
+    "resedit": "3.1.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@fontsource/caveat": "5.3.1",
+    "@fontsource/cormorant-garamond": "5.3.1",
+    "@fontsource/eb-garamond": "5.3.1",
+    "@fontsource/pinyon-script": "5.3.1",
+    "@fontsource/source-sans-3": "5.3.2",
     "@napi-rs/canvas": "1.2.1",
     "@tesseract.js-data/eng": "1.0.0",
     "better-sqlite3": "^13.2.0",

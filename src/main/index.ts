@@ -37,7 +37,7 @@ import { createCookbookDialogs } from './dialogCookbookFiles'
 import { createDialogFilePicker } from './dialogFilePicker'
 import { createImageProtocolHandler } from './imageProtocol'
 import { createImportSession } from './importSession'
-import { blockNavigationAwayFrom, MAIN_WINDOW_OPTIONS } from './mainWindow'
+import { APP_ICON_PATH, blockNavigationAwayFrom, MAIN_WINDOW_OPTIONS } from './mainWindow'
 import { startReaderUtilityWorker } from './readerUtilityWorker'
 
 const holdsInstanceLock = app.requestSingleInstanceLock()
@@ -65,6 +65,8 @@ function createWindow(): void {
 
 async function start(): Promise<void> {
   await app.whenReady()
+  // macOS takes the dock icon from the app bundle, which in development is Electron's own; Windows uses the window icon.
+  app.dock?.setIcon(APP_ICON_PATH)
   const userData = app.getPath('userData')
   const logger = createJsonLinesLogger({ filePath: join(userData, 'logs', 'cookbook.log'), now: () => new Date() })
 
@@ -121,9 +123,10 @@ async function start(): Promise<void> {
     const db = openDatabase(liveCookbookPaths(userData).database)
     app.on('will-quit', () => db.close())
     const recipes = createSqliteRecipeRepository({ db, now: () => new Date() })
+    const categories = createSqliteCategoryRepository(db)
     const imageFolders = imageFoldersUnder(userData)
     const imageStore = createFsImageStore({ folders: imageFolders, newId: randomUUID, logger })
-    await cleanupImages({ recipes, store: imageStore, logger })
+    await cleanupImages({ recipes, categories, store: imageStore, logger })
     const operationGuard = createSingleFlight()
     const cookbookDialogs = createCookbookDialogs(() => mainWindow)
     Menu.setApplicationMenu(
@@ -165,7 +168,7 @@ async function start(): Promise<void> {
             maxRedirects: IMAGE_LIMITS.maxRedirects,
           }),
         },
-        categories: createSqliteCategoryRepository(db),
+        categories,
         importing: {
           clipboard,
           filePicker: createDialogFilePicker(() => mainWindow),

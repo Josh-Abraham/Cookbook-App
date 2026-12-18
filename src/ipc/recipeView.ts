@@ -1,7 +1,7 @@
 import type { ImageId } from '../images'
-import type { Recipe, RecipeSummary } from '../recipes'
+import type { Category, CategorySummary, Recipe, RecipeSearchHit, RecipeSummary } from '../recipes'
 import { imageUrlOf } from '../images'
-import type { RecipeSummaryView, RecipeView } from './contract'
+import type { CategorySummaryView, CategoryView, RecipeSearchHitView, RecipeSummaryView, RecipeView } from './contract'
 
 function withImageUrl<Item extends { readonly image: ImageId | null }>(item: Item): Omit<Item, 'image'> & { readonly imageUrl: string | null } {
   const { image, ...rest } = item
@@ -13,5 +13,17 @@ export function recipeView(recipe: Recipe): RecipeView {
 }
 
 export function summaryView(summary: RecipeSummary): RecipeSummaryView {
+  return withImageUrl(summary)
+}
+
+export function searchHitView(hit: RecipeSearchHit): RecipeSearchHitView {
+  return { recipe: summaryView(hit.recipe), match: hit.match }
+}
+
+export function categoryView(category: Category): CategoryView {
+  return withImageUrl(category)
+}
+
+export function categorySummaryView(summary: CategorySummary): CategorySummaryView {
   return withImageUrl(summary)
 }

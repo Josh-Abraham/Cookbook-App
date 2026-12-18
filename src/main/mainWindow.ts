@@ -8,9 +8,13 @@ export const MAIN_WEB_PREFERENCES: WebPreferences = {
   sandbox: true,
 }
 
+/** The app's book icon; the window and taskbar show it. The packaged installer will need resources/ shipped beside the app. */
+export const APP_ICON_PATH = join(import.meta.dirname, '../../resources/icon.png')
+
 export const MAIN_WINDOW_OPTIONS: BrowserWindowConstructorOptions = {
-  width: 1000,
-  height: 720,
+  width: 1280,
+  height: 900,
+  icon: APP_ICON_PATH,
   webPreferences: MAIN_WEB_PREFERENCES,
 }
 

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { parseRecipeId } from '../recipes/ids'
+import { parseCategoryId, parseRecipeId } from '../recipes/ids'
 import type { RecipeId } from '../recipes/ids'
 import type { ImageId } from '../images/imageId'
 import { AppError } from '../errors/appError'
@@ -13,7 +13,7 @@ import { createImageStager } from '../importing/pictures/imageStager'
 import type { ImageStager } from '../importing/pictures/imageStager'
 import type { ImageStore } from '../images/imageStore'
 import { createFsImageStore } from '../images/fsImageStore'
-import { capturingLogger, openTestStore, rawRecipeInput } from '../testSupport/fixtures'
+import { capturingLogger, openTestStore, rawRecipeInput, recipeInput } from '../testSupport/fixtures'
 import type { CapturingLogger, TestStore } from '../testSupport/fixtures'
 import { imageIdNumbered, imageSandbox } from '../testSupport/imageFolderSupport'
 import type { ImageSandbox } from '../testSupport/imageFolderSupport'
@@ -57,6 +57,7 @@ function dependencies(): HandlerDependencies {
   return {
     recipes: {
       list: () => store.recipes.list(),
+      search: (query) => store.recipes.search(query),
       get: (id) => store.recipes.get(id),
       create: (input) => (events.push('create'), store.recipes.create(input)),
       update: (id, input) => (events.push('update'), store.recipes.update(id, input)),
@@ -323,8 +324,130 @@ describe('update pictures', () => {
 })
 
 function rawRecipeInputAsEdit() {
-  return { title: 'Raced', categoryId: store.categoryId('Mains'), totalTime: '', yield: '', ingredients: ['a'], instructions: ['b'], notes: '' }
+  return { title: 'Raced', categoryId: store.categoryId('Mains'), layout: 'sidebar' as const, totalTime: '', yield: '', ingredients: ['a'], instructions: ['b'], notes: '' }
 }
+
+describe('section pictures', () => {
+  const newSection = (name: string, image: unknown) => ({ name, color: 'sage', image })
+  const sectionNamed = (name: string) => valueOf(handlers.categoriesList()).find((category) => category.name === name)
+
+  async function sectionWithPicture(name = 'Jams'): Promise<{ id: number; image: ImageId }> {
+    const token = await stagedToken()
+    const created = valueOf(await handlers.categoriesCreate(newSection(name, { kind: 'staged', token })))
+    events = []
+    return { id: created.id, image: token }
+  }
+
+  it('create promotes the staged picture and shows it as an opaque address', async () => {
+    const token = await stagedToken()
+    const view = valueOf(await handlers.categoriesCreate(newSection('Jams', { kind: 'staged', token })))
+    expect(view.imageUrl).toBe(`cookbook-image://recipe/${token}`)
+    expect(sandbox.has('stored', token)).toBe(true)
+    expect(sandbox.has('staged', token)).toBe(false)
+    expect(sectionNamed('Jams')?.imageUrl).toBe(view.imageUrl)
+  })
+
+  it('create with a taken name deletes the promoted file and adds nothing', async () => {
+    const token = await stagedToken()
+    expect(errorOf(await handlers.categoriesCreate(newSection('sides', { kind: 'staged', token }))).code).toBe('CATEGORY_NAME_TAKEN')
+    expect(sandbox.has('stored', token)).toBe(false)
+    expect(valueOf(handlers.categoriesList())).toHaveLength(7)
+  })
+
+  it.each([imageIdNumbered(0x777), '../x'])('create refuses the token %j as RECIPE_IMAGE_INVALID and adds nothing', async (token) => {
+    expect(errorOf(await handlers.categoriesCreate(newSection('Jams', { kind: 'staged', token }))).code).toBe('RECIPE_IMAGE_INVALID')
+    expect(valueOf(handlers.categoriesList())).toHaveLength(7)
+  })
+
+  it('create refuses a token that is already a recipe\'s picture and leaves that file alone', async () => {
+    const { image } = await createWithPicture()
+    expect(errorOf(await handlers.categoriesCreate(newSection('Jams', { kind: 'staged', token: image }))).code).toBe('RECIPE_IMAGE_INVALID')
+    expect(sandbox.has('stored', image)).toBe(true)
+  })
+
+  it('setPicture adds a first picture and deletes nothing', async () => {
+    const sides = store.categoryId('Sides')
+    const token = await stagedToken()
+    const view = valueOf(await handlers.categoriesSetPicture(sides, { kind: 'staged', token }))
+    expect(view.imageUrl).toBe(`cookbook-image://recipe/${token}`)
+    expect(events).toEqual(['promote'])
+  })
+
+  it('setPicture replaces the picture and deletes the old file after the save', async () => {
+    const { id, image } = await sectionWithPicture()
+    const replacement = await stagedToken()
+    const view = valueOf(await handlers.categoriesSetPicture(id, { kind: 'staged', token: replacement }))
+    expect(events).toEqual(['promote', 'remove'])
+    expect(view.imageUrl).toBe(`cookbook-image://recipe/${replacement}`)
+    expect(sandbox.has('stored', replacement)).toBe(true)
+    expect(sandbox.has('stored', image)).toBe(false)
+  })
+
+  it('setPicture with none removes the picture and deletes its file', async () => {
+    const { id, image } = await sectionWithPicture()
+    expect(valueOf(await handlers.categoriesSetPicture(id, { kind: 'none' })).imageUrl).toBeNull()
+    expect(sandbox.has('stored', image)).toBe(false)
+  })
+
+  it('setPicture with none on a section without a picture deletes nothing', async () => {
+    valueOf(await handlers.categoriesSetPicture(store.categoryId('Sides'), { kind: 'none' }))
+    expect(events).toEqual([])
+  })
+
+  it('setPicture with its own current token counts as keep and nothing is deleted', async () => {
+    const { id, image } = await sectionWithPicture()
+    expect(valueOf(await handlers.categoriesSetPicture(id, { kind: 'staged', token: image })).imageUrl).toBe(`cookbook-image://recipe/${image}`)
+    expect(sandbox.has('stored', image)).toBe(true)
+    expect(events).not.toContain('remove')
+  })
+
+  it('setPicture refuses another section\'s picture and both survive', async () => {
+    const first = await sectionWithPicture('Jams')
+    const second = await sectionWithPicture('Pickles')
+    expect(errorOf(await handlers.categoriesSetPicture(second.id, { kind: 'staged', token: first.image })).code).toBe('RECIPE_IMAGE_INVALID')
+    expect(sandbox.has('stored', first.image)).toBe(true)
+    expect(sandbox.has('stored', second.image)).toBe(true)
+  })
+
+  it('setPicture on a missing section deletes the newly promoted file', async () => {
+    const token = await stagedToken()
+    expect(errorOf(await handlers.categoriesSetPicture(9999, { kind: 'staged', token })).code).toBe('CATEGORY_NOT_FOUND')
+    expect(sandbox.has('stored', token)).toBe(false)
+  })
+
+  it.each([['keep', { kind: 'keep' }], ['unknown kind', { kind: 'gif' }], ['null', null], ['no token', { kind: 'staged' }]])('setPicture rejects %s and changes nothing', async (_label, image) => {
+    const { id, image: current } = await sectionWithPicture()
+    expect(errorOf(await handlers.categoriesSetPicture(id, image)).code).toBe('RECIPE_IMAGE_INVALID')
+    expect(sandbox.has('stored', current)).toBe(true)
+  })
+
+  it('setPicture rejects a malformed id', async () => {
+    expect(errorOf(await handlers.categoriesSetPicture('1', { kind: 'none' })).code).toBe('CATEGORY_ID_INVALID')
+  })
+
+  it('a failed delete of the old file only warns', async () => {
+    const { id } = await sectionWithPicture()
+    removeFails = true
+    valueOf(await handlers.categoriesSetPicture(id, { kind: 'none' }))
+    expect(logger.entries.filter((entry) => entry.level === 'warn')).toHaveLength(1)
+  })
+
+  it('deleting a section deletes its picture file; one without a picture removes nothing', async () => {
+    const { id, image } = await sectionWithPicture()
+    valueOf(await handlers.categoriesDelete(id))
+    expect(sandbox.has('stored', image)).toBe(false)
+    events = []
+    valueOf(await handlers.categoriesDelete(store.categoryId('Cocktails')))
+    expect(events).toEqual([])
+  })
+
+  it('a section that cannot be deleted keeps its picture file', async () => {
+    const { id, image } = await sectionWithPicture()
+    store.recipes.create(recipeInput(parseCategoryId(id)))
+    expect(errorOf(await handlers.categoriesDelete(id)).code).toBe('CATEGORY_NOT_EMPTY')
+    expect(sandbox.has('stored', image)).toBe(true)
+  })
+})
 
 describe('delete', () => {
   it('deletes the file after the row is gone', async () => {

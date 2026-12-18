@@ -16,48 +16,83 @@ beforeEach(() => {
   handlers = handlersOver(store, logger)
 })
 
+const newSection = (name: string) => ({ name, color: 'sage', image: { kind: 'none' } })
+
 const NAME_MESSAGE = 'Section names must be 1 to 60 characters.'
 
 describe('categories.create', () => {
-  it('creates and returns the category appended last', () => {
-    const created = valueOf(handlers.categoriesCreate({ name: '  Jams ' }))
+  it('creates and returns the category appended last', async () => {
+    const created = valueOf(await handlers.categoriesCreate(newSection('  Jams ')))
     expect(created.name).toBe('Jams')
     expect(valueOf(handlers.categoriesList()).at(-1)).toEqual({ ...created, recipeCount: 0 })
   })
 
-  it('ignores extra fields', () => {
-    const created = valueOf(handlers.categoriesCreate({ name: 'Jams', id: 99, position: 0 }))
+  it('ignores extra fields', async () => {
+    const created = valueOf(await handlers.categoriesCreate({ ...newSection('Jams'), id: 99, position: 0 }))
     expect(created.id).not.toBe(99)
     expect(valueOf(handlers.categoriesList()).at(-1)?.name).toBe('Jams')
   })
 
   it.each([
-    ['empty name', { name: '' }],
-    ['blank name', { name: '   ' }],
-    ['61 characters', { name: 'a'.repeat(61) }],
-    ['numeric name', { name: 5 }],
-    ['null name', { name: null }],
-    ['missing name', {}],
+    ['empty name', { ...newSection(''), name: '' }],
+    ['blank name', newSection('   ')],
+    ['61 characters', newSection('a'.repeat(61))],
+    ['numeric name', { ...newSection(''), name: 5 }],
+    ['null name', { ...newSection(''), name: null }],
+    ['missing name', { color: 'sage', image: { kind: 'none' } }],
     ['a bare string', 'Jams'],
     ['null', null],
     ['undefined', undefined],
     ['an array', ['Jams']],
-  ])('rejects %s with CATEGORY_NAME_INVALID', (_label, input) => {
-    const error = failureOf(handlers.categoriesCreate(input))
+  ])('rejects %s with CATEGORY_NAME_INVALID', async (_label, input) => {
+    const error = failureOf(await handlers.categoriesCreate(input))
     expect(error.code).toBe('CATEGORY_NAME_INVALID')
     expect(error.userMessage).toBe(NAME_MESSAGE)
-    expect(valueOf(handlers.categoriesList())).toHaveLength(6)
+    expect(valueOf(handlers.categoriesList())).toHaveLength(7)
   })
 
-  it('accepts 1 and 60 characters', () => {
-    expect(valueOf(handlers.categoriesCreate({ name: 'a' })).name).toBe('a')
-    expect(valueOf(handlers.categoriesCreate({ name: 'b'.repeat(60) })).name).toHaveLength(60)
+  it.each([
+    ['an unknown colour', { ...newSection('Jams'), color: 'teal' }],
+    ['a missing colour', { name: 'Jams', image: { kind: 'none' } }],
+    ['a missing picture choice', { name: 'Jams', color: 'sage' }],
+    ['a keep picture, which only a replace may send', { ...newSection('Jams'), image: { kind: 'keep' } }],
+  ])('rejects %s and creates nothing', async (_label, input) => {
+    expect(failureOf(await handlers.categoriesCreate(input)).code).toBeTruthy()
+    expect(valueOf(handlers.categoriesList())).toHaveLength(7)
   })
 
-  it('refuses a taken name with the section message', () => {
-    const error = failureOf(handlers.categoriesCreate({ name: 'SIDES' }))
+  it('stores the chosen colour and shows no picture address without a picture', async () => {
+    const created = valueOf(await handlers.categoriesCreate({ ...newSection('Jams'), color: 'stone' }))
+    expect(created).toMatchObject({ name: 'Jams', color: 'stone', imageUrl: null })
+  })
+
+  it('accepts 1 and 60 characters', async () => {
+    expect(valueOf(await handlers.categoriesCreate(newSection('a'))).name).toBe('a')
+    expect(valueOf(await handlers.categoriesCreate(newSection('b'.repeat(60)))).name).toHaveLength(60)
+  })
+
+  it('refuses a taken name with the section message', async () => {
+    const error = failureOf(await handlers.categoriesCreate(newSection('SIDES')))
     expect(error.code).toBe('CATEGORY_NAME_TAKEN')
     expect(error.userMessage).toBe('There is already a section called SIDES.')
+  })
+})
+
+describe('categories.list', () => {
+  it('returns each section with its colour, a null picture address and its recipe count', () => {
+    store.recipes.create(recipeInput(store.categoryId('Mains')))
+    const listed = valueOf(handlers.categoriesList())
+    expect(listed.map((category) => [category.color, category.imageUrl])).toEqual([
+      ['sage', null],
+      ['wheat', null],
+      ['rose', null],
+      ['sky', null],
+      ['lavender', null],
+      ['apricot', null],
+      ['mint', null],
+    ])
+    expect(listed[3]).toMatchObject({ name: 'Mains', recipeCount: 1 })
+    expect(Object.keys(listed[0] ?? {})).not.toContain('image')
   })
 })
 
@@ -101,16 +136,16 @@ describe('categories.reorder', () => {
     ['null', null],
     ['undefined', undefined],
     ['an object', {}],
-    ['string ids', ['1', '2', '3', '4', '5', '6']],
-    ['fractional ids', [1, 2, 3, 4, 5, 1.5]],
-    ['zero', [0, 1, 2, 3, 4, 5]],
-    ['negative', [-1, 2, 3, 4, 5, 6]],
-    ['nested arrays', [[1], 2, 3, 4, 5, 6]],
-    ['null entries', [null, 2, 3, 4, 5, 6]],
+    ['string ids', ['1', '2', '3', '4', '5', '6', '7']],
+    ['fractional ids', [1, 2, 3, 4, 5, 6, 1.5]],
+    ['zero', [0, 1, 2, 3, 4, 5, 6]],
+    ['negative', [-1, 2, 3, 4, 5, 6, 7]],
+    ['nested arrays', [[1], 2, 3, 4, 5, 6, 7]],
+    ['null entries', [null, 2, 3, 4, 5, 6, 7]],
     ['an empty list', []],
     ['a stale list', [1, 2, 3]],
-    ['a duplicate', [1, 1, 3, 4, 5, 6]],
-    ['an unknown id', [1, 2, 3, 4, 5, 99]],
+    ['a duplicate', [1, 1, 3, 4, 5, 6, 7]],
+    ['an unknown id', [1, 2, 3, 4, 5, 6, 99]],
   ])('rejects %s with CATEGORY_ORDER_INVALID', (_label, ids) => {
     const error = failureOf(handlers.categoriesReorder(ids))
     expect(error.code).toBe('CATEGORY_ORDER_INVALID')
@@ -119,24 +154,24 @@ describe('categories.reorder', () => {
 })
 
 describe('categories.delete', () => {
-  it('deletes an empty category and returns null', () => {
-    expect(valueOf(handlers.categoriesDelete(store.categoryId('Cocktails')))).toBeNull()
-    expect(valueOf(handlers.categoriesList())).toHaveLength(5)
+  it('deletes an empty category and returns null', async () => {
+    expect(valueOf(await handlers.categoriesDelete(store.categoryId('Cocktails')))).toBeNull()
+    expect(valueOf(handlers.categoriesList())).toHaveLength(6)
   })
 
-  it.each([['1'], [0], [-1], [2.5], [null], [undefined], [{}], [[1]]])('rejects the id %j with CATEGORY_ID_INVALID', (id) => {
-    expect(failureOf(handlers.categoriesDelete(id)).code).toBe('CATEGORY_ID_INVALID')
+  it.each([['1'], [0], [-1], [2.5], [null], [undefined], [{}], [[1]]])('rejects the id %j with CATEGORY_ID_INVALID', async (id) => {
+    expect(failureOf(await handlers.categoriesDelete(id)).code).toBe('CATEGORY_ID_INVALID')
   })
 
-  it('reports not found, not empty and last with their messages', () => {
-    expect(failureOf(handlers.categoriesDelete(9999)).code).toBe('CATEGORY_NOT_FOUND')
+  it('reports not found, not empty and last with their messages', async () => {
+    expect(failureOf(await handlers.categoriesDelete(9999)).code).toBe('CATEGORY_NOT_FOUND')
     const mains = store.categoryId('Mains')
     store.recipes.create(recipeInput(mains))
-    const notEmpty = failureOf(handlers.categoriesDelete(mains))
+    const notEmpty = failureOf(await handlers.categoriesDelete(mains))
     expect(notEmpty.code).toBe('CATEGORY_NOT_EMPTY')
     expect(notEmpty.userMessage).toBe('Move or delete the recipes in Mains first.')
-    for (const category of valueOf(handlers.categoriesList())) if (category.id !== mains) valueOf(handlers.categoriesDelete(category.id))
-    const last = failureOf(handlers.categoriesDelete(mains))
+    for (const category of valueOf(handlers.categoriesList())) if (category.id !== mains) valueOf(await handlers.categoriesDelete(category.id))
+    const last = failureOf(await handlers.categoriesDelete(mains))
     expect(last.code).toBe('CATEGORY_LAST')
     expect(last.userMessage).toBe('A cookbook needs at least one section.')
   })
@@ -154,6 +189,7 @@ describe('recipes.list', () => {
       id: listed[0]?.id,
       title: 'Bare',
       categoryId: mains,
+      layout: 'sidebar',
       imageUrl: null,
       totalTime: '30 min',
       yield: '4 servings',
@@ -163,23 +199,24 @@ describe('recipes.list', () => {
     expect(valueOf(handlers.recipesGet(withPicture.id)).imageUrl).toBe(listed[1]?.imageUrl)
   })
 
-  it('filters by category and query together', () => {
+  it('filters by category', () => {
     const sides = store.categoryId('Sides')
     store.recipes.create(recipeInput(store.categoryId('Mains'), { title: 'Lemon pie' }))
     store.recipes.create(recipeInput(sides, { title: 'Lemon slaw' }))
-    expect(valueOf(handlers.recipesList({ categoryId: sides, query: ' LÉMON ' })).map((summary) => summary.title)).toEqual(['Lemon slaw'])
+    expect(valueOf(handlers.recipesList({ categoryId: sides })).map((summary) => summary.title)).toEqual(['Lemon slaw'])
+  })
+
+  it('no longer searches text: a query field is ignored', () => {
+    store.recipes.create(recipeInput(store.categoryId('Mains'), { title: 'Lemon pie' }))
+    store.recipes.create(recipeInput(store.categoryId('Mains'), { title: 'Stew' }))
+    expect(valueOf(handlers.recipesList({ query: 'lemon' }))).toHaveLength(2)
   })
 
   it('treats no filter, an empty object and extra fields alike', () => {
     store.recipes.create(recipeInput(store.categoryId('Mains')))
     expect(valueOf(handlers.recipesList())).toHaveLength(1)
     expect(valueOf(handlers.recipesList({}))).toHaveLength(1)
-    expect(valueOf(handlers.recipesList({ limit: 0, query: '' }))).toHaveLength(1)
-  })
-
-  it('cuts the query to 200 characters before matching', () => {
-    store.recipes.create(recipeInput(store.categoryId('Mains'), { title: `${'a'.repeat(200)}b` }))
-    expect(valueOf(handlers.recipesList({ query: `${'a'.repeat(200)}zzz` }))).toHaveLength(1)
+    expect(valueOf(handlers.recipesList({ limit: 0 }))).toHaveLength(1)
   })
 
   it.each([
@@ -190,10 +227,40 @@ describe('recipes.list', () => {
     ['a zero category id', { categoryId: 0 }],
     ['a fractional category id', { categoryId: 1.5 }],
     ['a null category id', { categoryId: null }],
-    ['a numeric query', { query: 5 }],
-    ['a null query', { query: null }],
   ])('rejects %s with RECIPE_LIST_INVALID', (_label, filter) => {
     expect(failureOf(handlers.recipesList(filter)).code).toBe('RECIPE_LIST_INVALID')
+  })
+})
+
+describe('recipes.search', () => {
+  const mains = () => store.categoryId('Mains')
+
+  it('returns hits with a picture address and where the text matched', () => {
+    const imageId = parseImageId('44444444-4444-4444-8444-444444444444')
+    store.recipes.create(recipeInput(mains(), { title: 'Pie', ingredients: ['1 lemon'], image: { kind: 'set', imageId } }))
+    const [hit] = valueOf(handlers.recipesSearch('LEMON'))
+    expect(hit?.match).toEqual({ kind: 'ingredient', text: '1 lemon' })
+    expect(hit?.recipe).toMatchObject({ title: 'Pie', layout: 'sidebar', imageUrl: imageUrlOf('recipe', imageId) })
+    expect(Object.keys(hit?.recipe ?? {})).not.toContain('image')
+  })
+
+  it('trims and folds the query', () => {
+    store.recipes.create(recipeInput(mains(), { title: 'Lemon pie' }))
+    expect(valueOf(handlers.recipesSearch('  LÉMON \n'))).toHaveLength(1)
+  })
+
+  it('answers a blank query with no hits', () => {
+    store.recipes.create(recipeInput(mains(), { title: 'Lemon pie' }))
+    expect(valueOf(handlers.recipesSearch('   '))).toEqual([])
+  })
+
+  it('cuts the query to 200 characters before matching', () => {
+    store.recipes.create(recipeInput(mains(), { title: `${'a'.repeat(200)}b` }))
+    expect(valueOf(handlers.recipesSearch(`${'a'.repeat(200)}zzz`))).toHaveLength(1)
+  })
+
+  it.each([[null], [undefined], [5], [['soup']], [{ query: 'soup' }]])('rejects the query %j with RECIPE_LIST_INVALID', (query) => {
+    expect(failureOf(handlers.recipesSearch(query)).code).toBe('RECIPE_LIST_INVALID')
   })
 })
 
@@ -267,15 +334,15 @@ describe('notes at the boundary', () => {
     expect(failureOf(await handlers.recipesUpdate(created.id, rawRecipeInput(mains(), { notes }))).code).toBe('RECIPE_INVALID')
   })
 
-  it('finds a recipe through the list by its notes', async () => {
+  it('finds a recipe through search by its notes', async () => {
     valueOf(await handlers.recipesCreate(rawRecipeInput(mains(), { title: 'Stew', notes: 'Grandma doubles the garlic' })))
-    expect(valueOf(handlers.recipesList({ query: 'GARLIC' })).map((summary) => summary.title)).toEqual(['Stew'])
+    expect(valueOf(handlers.recipesSearch('GARLIC')).map((hit) => [hit.recipe.title, hit.match.kind])).toEqual([['Stew', 'notes']])
   })
 })
 
 describe('logging', () => {
-  it('logs a rejected call once at warn', () => {
-    failureOf(handlers.categoriesCreate({ name: '' }))
+  it('logs a rejected call once at warn', async () => {
+    failureOf(await handlers.categoriesCreate({ name: '' }))
     expect(logger.entries).toHaveLength(1)
     expect(logger.entries[0]).toMatchObject({ level: 'warn', fields: { operation: 'categories.create', code: 'CATEGORY_NAME_INVALID' } })
   })

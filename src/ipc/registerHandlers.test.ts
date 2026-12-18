@@ -18,6 +18,7 @@ describe('registerHandlers', () => {
       id: parseRecipeId(1),
       title: 'T',
       categoryId: parseCategoryId(1),
+      layout: 'sidebar',
       totalTime: '',
       yield: '',
       ingredients: [],
@@ -27,9 +28,11 @@ describe('registerHandlers', () => {
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
     }
+    const section = { id: parseCategoryId(1), name: 'N', color: 'sage', imageUrl: null } as const
     const draft = { title: 'T', totalTime: '', yield: '', ingredients: [], instructions: [], notes: '' }
     const handlers: Handlers = {
       recipesList: () => (note('list', []), { ok: true, value: [] }),
+      recipesSearch: () => ({ ok: true, value: [] }),
       recipesGet: (id) => (note('get', [id]), { ok: true, value: recipe }),
       recipesCreate: (input) => (note('create', [input]), Promise.resolve({ ok: true, value: recipe })),
       recipesUpdate: (id, input) => (note('update', [id, input]), Promise.resolve({ ok: true, value: recipe })),
@@ -40,10 +43,11 @@ describe('registerHandlers', () => {
       recipesImportFromPhotos: () => (note('importPhotos', []), Promise.resolve({ ok: true, value: { kind: 'cancelled' } })),
       imagesStageFromFile: () => (note('stageFromFile', []), Promise.resolve({ ok: true, value: { kind: 'cancelled' } })),
       categoriesList: () => (note('categories', []), { ok: true, value: [] }),
-      categoriesCreate: () => ({ ok: true, value: { id: parseCategoryId(1), name: 'N' } }),
-      categoriesRename: () => ({ ok: true, value: { id: parseCategoryId(1), name: 'N' } }),
+      categoriesCreate: () => Promise.resolve({ ok: true, value: section }),
+      categoriesRename: () => ({ ok: true, value: section }),
+      categoriesSetPicture: () => Promise.resolve({ ok: true, value: section }),
       categoriesReorder: () => ({ ok: true, value: null }),
-      categoriesDelete: () => ({ ok: true, value: null }),
+      categoriesDelete: () => Promise.resolve({ ok: true, value: null }),
       bookmarkletCode: () => (note('bookmarkletCode', []), { ok: true, value: 'javascript:0' }),
       bookmarkletCopy: () => (note('bookmarkletCopy', []), Promise.resolve({ ok: true, value: null })),
     }

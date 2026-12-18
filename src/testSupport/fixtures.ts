@@ -17,6 +17,7 @@ export const SEEDED_CATEGORY_NAMES = [
   'Sides',
   'Mains',
   'Desserts & Baked Goods',
+  'Holiday Bakes',
   'Cocktails',
 ] as const
 
@@ -60,6 +61,7 @@ export function recipeInput(categoryId: CategoryId, overrides: Partial<NewRecipe
   return {
     title: 'Pancakes',
     categoryId,
+    layout: 'sidebar',
     totalTime: '30 min',
     yield: '4 servings',
     ingredients: ['2 cups flour', '2 eggs'],
@@ -71,14 +73,15 @@ export function recipeInput(categoryId: CategoryId, overrides: Partial<NewRecipe
 }
 
 export function summaryOf(recipe: Recipe): RecipeSummary {
-  const { id, title, categoryId, image, totalTime, yield: yieldText, updatedAt } = recipe
-  return { id, title, categoryId, image, totalTime, yield: yieldText, updatedAt }
+  const { id, title, categoryId, layout, image, totalTime, yield: yieldText, updatedAt } = recipe
+  return { id, title, categoryId, layout, image, totalTime, yield: yieldText, updatedAt }
 }
 
 export function rawRecipeInput(categoryId: number, overrides: Readonly<Record<string, unknown>> = {}): Record<string, unknown> {
   return {
     title: 'Pancakes',
     categoryId,
+    layout: 'sidebar',
     totalTime: '30 min',
     yield: '4 servings',
     ingredients: ['2 cups flour'],

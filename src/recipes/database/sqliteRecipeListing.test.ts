@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { parseCategoryId, parseRecipeId } from '../ids'
 import { parseImageId } from '../../images/imageId'
 import type { RecipeId } from '../ids'
-import { parseRecipeFilter } from '../recipeListing'
 import { AppError } from '../../errors/appError'
 import { openTestStore, recipeInput, summaryOf } from '../../testSupport/fixtures'
 import type { TestStore } from '../../testSupport/fixtures'
@@ -32,10 +31,7 @@ function add(title: string, extra: Parameters<typeof recipeInput>[1] = {}): Reci
   return store.recipes.create(recipeInput(mains(), { title, ...extra })).id
 }
 
-const titlesFor = (query: string, categoryId?: ReturnType<TestStore['categoryId']>): string[] =>
-  store.recipes
-    .list(parseRecipeFilter({ query, ...(categoryId === undefined ? {} : { categoryId }) }))
-    .map((summary) => summary.title)
+const titlesFor = (query: string): string[] => store.recipes.search(query).map((hit) => hit.recipe.title)
 
 describe('list ordering, shape and category filter', () => {
   it('orders by title ignoring case, then by id', () => {
@@ -50,7 +46,7 @@ describe('list ordering, shape and category filter', () => {
     const recipe = store.recipes.create(recipeInput(mains(), { notes: 'n' }))
     const [only] = store.recipes.list()
     expect(only).toEqual(summaryOf(recipe))
-    expect(Object.keys(only ?? {}).sort()).toEqual(['categoryId', 'id', 'image', 'title', 'totalTime', 'updatedAt', 'yield'])
+    expect(Object.keys(only ?? {}).sort()).toEqual(['categoryId', 'id', 'image', 'layout', 'title', 'totalTime', 'updatedAt', 'yield'])
   })
 
   it('carries the stored picture on the summary', () => {
@@ -71,23 +67,16 @@ describe('list ordering, shape and category filter', () => {
     add('Stew')
     expect(store.recipes.list({ categoryId: parseCategoryId(9999) })).toEqual([])
   })
-
-  it('treats an empty or whitespace query as no filter', () => {
-    add('Stew')
-    add('Soup')
-    expect(titlesFor('')).toEqual(['Soup', 'Stew'])
-    expect(titlesFor('   \t ')).toEqual(['Soup', 'Stew'])
-    expect(store.recipes.list({ query: '' })).toHaveLength(2)
-  })
 })
 
 describe('search', () => {
-  it('matches the title, any ingredient and the notes, but not instructions, times or yield', () => {
+  it('matches the title, any ingredient, the method and the notes, but not times or yield', () => {
     add('Lemon tart')
     add('Plain', { ingredients: ['1 onion', 'zest of lemon'] })
     add('Cake', { notes: 'Grandma adds lemon curd' })
-    add('Other', { instructions: ['lemon is not searched'], totalTime: 'lemon time', yield: 'lemon yield' })
-    expect(titlesFor('lemon')).toEqual(['Cake', 'Lemon tart', 'Plain'])
+    add('Roast', { instructions: ['Rub with lemon'] })
+    add('Other', { totalTime: 'lemon time', yield: 'lemon yield' })
+    expect(titlesFor('lemon')).toEqual(['Cake', 'Lemon tart', 'Plain', 'Roast'])
   })
 
   it('matches in the middle of a word', () => {
@@ -166,25 +155,9 @@ describe('search', () => {
     expect(titlesFor('  stew \n')).toEqual(['Stew'])
   })
 
-  it('uses only the first 200 characters of the query', () => {
-    add(`${'a'.repeat(200)}b`)
-    expect(titlesFor(`${'a'.repeat(200)}zzz`)).toHaveLength(1)
-    expect(titlesFor(`   ${'a'.repeat(200)}zzz`)).toHaveLength(1)
-  })
-
   it('does not match when the query is a different recipe word', () => {
     add('Stew')
     expect(titlesFor('soup')).toEqual([])
-  })
-
-  it('combines a category filter with a query', () => {
-    const sides = store.categoryId('Sides')
-    add('Lemon pie')
-    store.recipes.create(recipeInput(sides, { title: 'Lemon slaw' }))
-    store.recipes.create(recipeInput(sides, { title: 'Plain slaw' }))
-    expect(titlesFor('lemon', sides)).toEqual(['Lemon slaw'])
-    expect(titlesFor('lemon', mains())).toEqual(['Lemon pie'])
-    expect(titlesFor('lemon', store.categoryId('Cocktails'))).toEqual([])
   })
 
   it('finds a recipe by notes saved on update', () => {
@@ -197,6 +170,57 @@ describe('search', () => {
     const id = add('Stew', { ingredients: ['saffron'] })
     store.recipes.update(id, { ...recipeInput(mains(), { title: 'Stew', ingredients: ['salt'] }), image: { kind: 'keep' } })
     expect(titlesFor('saffron')).toEqual([])
+  })
+})
+
+describe('search hits', () => {
+  const hitOf = (query: string) => store.recipes.search(query)[0]?.match
+
+  it('reports the first matching ingredient line by position, not the first alphabetically or the last', () => {
+    add('Dish', { ingredients: ['1 onion', 'zest of Lemon', '2 lemons'] })
+    expect(hitOf('lemon')).toEqual({ kind: 'ingredient', text: 'zest of Lemon' })
+  })
+
+  it('prefers title, then ingredient, then method, then notes', () => {
+    add('T', { title: 'Garlic soup', ingredients: ['garlic'], instructions: ['garlic'], notes: 'garlic' })
+    add('I', { ingredients: ['garlic'], instructions: ['garlic'], notes: 'garlic' })
+    add('M', { instructions: ['mince garlic'], notes: 'garlic' })
+    add('N', { notes: 'garlic' })
+    const kinds = Object.fromEntries(store.recipes.search('garlic').map((hit) => [hit.recipe.title, hit.match.kind]))
+    expect(kinds).toEqual({ 'Garlic soup': 'title', I: 'ingredient', M: 'method', N: 'notes' })
+  })
+
+  it('carries no text for a title, method or notes match', () => {
+    add('Stew', { notes: 'x' })
+    expect(hitOf('stew')).toEqual({ kind: 'title' })
+  })
+
+  it('orders by section position, then title, and follows a reorder', () => {
+    const sides = store.categoryId('Sides')
+    const breakfasts = store.categoryId('Breakfasts')
+    add('Zebra cake')
+    store.recipes.create(recipeInput(sides, { title: 'Apple cake' }))
+    store.recipes.create(recipeInput(breakfasts, { title: 'Mango cake' }))
+    add('apple cake 2')
+    expect(titlesFor('cake')).toEqual(['Mango cake', 'Apple cake', 'apple cake 2', 'Zebra cake'])
+    store.categories.reorder([...store.categories.list()].reverse().map((category) => category.id))
+    expect(titlesFor('cake')).toEqual(['apple cake 2', 'Zebra cake', 'Apple cake', 'Mango cake'])
+  })
+
+  it('returns the summary of the recipe with its section and picture', () => {
+    const imageId = parseImageId('33333333-3333-4333-8333-333333333333')
+    const recipe = store.recipes.create(recipeInput(mains(), { title: 'Stew', layout: 'photo', image: { kind: 'set', imageId } }))
+    expect(store.recipes.search('stew')).toEqual([{ recipe: summaryOf(recipe), match: { kind: 'title' } }])
+  })
+
+  it.each(['', '   \t\n'])('returns no hits for the blank query %j', (query) => {
+    add('Stew')
+    expect(store.recipes.search(query)).toEqual([])
+  })
+
+  it('has no cap on the number of hits', () => {
+    for (let index = 0; index < 250; index += 1) add(`Cake ${index}`)
+    expect(store.recipes.search('cake')).toHaveLength(250)
   })
 })
 
@@ -239,7 +263,7 @@ describe('move', () => {
   it('moves many recipes together and updates the category counts', () => {
     const ids = ['A', 'B', 'C'].map((title) => add(title))
     store.recipes.move(ids, sides())
-    expect(store.categories.list().map((category) => category.recipeCount)).toEqual([0, 0, 3, 0, 0, 0])
+    expect(store.categories.list().map((category) => category.recipeCount)).toEqual([0, 0, 3, 0, 0, 0, 0])
   })
 
   it('moves 500 recipes and keeps their rows', () => {

@@ -5,6 +5,7 @@ import type { Api } from '../ipc/contract'
 const api: Api = {
   recipes: {
     list: (filter) => ipcRenderer.invoke(CHANNELS.recipesList, filter),
+    search: (query) => ipcRenderer.invoke(CHANNELS.recipesSearch, query),
     get: (id) => ipcRenderer.invoke(CHANNELS.recipesGet, id),
     create: (input) => ipcRenderer.invoke(CHANNELS.recipesCreate, input),
     update: (id, input) => ipcRenderer.invoke(CHANNELS.recipesUpdate, id, input),
@@ -21,6 +22,7 @@ const api: Api = {
     list: () => ipcRenderer.invoke(CHANNELS.categoriesList),
     create: (input) => ipcRenderer.invoke(CHANNELS.categoriesCreate, input),
     rename: (id, input) => ipcRenderer.invoke(CHANNELS.categoriesRename, id, input),
+    setPicture: (id, image) => ipcRenderer.invoke(CHANNELS.categoriesSetPicture, id, image),
     reorder: (ids) => ipcRenderer.invoke(CHANNELS.categoriesReorder, ids),
     delete: (id) => ipcRenderer.invoke(CHANNELS.categoriesDelete, id),
   },

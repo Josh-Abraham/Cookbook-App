@@ -36,7 +36,7 @@ describe('cleanupImages', () => {
     sandbox.put('stored', A)
     sandbox.put('stored', B)
     sandbox.put('staged', imageIdNumbered(3))
-    await cleanupImages({ recipes: store.recipes, store: imageStore(), logger })
+    await cleanupImages({ recipes: store.recipes, categories: store.categories, store: imageStore(), logger })
     expect(sandbox.has('stored', A)).toBe(true)
     expect(sandbox.has('stored', B)).toBe(false)
     expect(sandbox.has('staged', imageIdNumbered(3))).toBe(false)
@@ -45,10 +45,20 @@ describe('cleanupImages', () => {
     ])
   })
 
+  it('keeps a picture only a section uses, and deletes one nothing uses', async () => {
+    store.recipes.create(recipeInput(store.categoryId('Mains')))
+    store.categories.setPicture(store.categoryId('Sides'), A)
+    sandbox.put('stored', A)
+    sandbox.put('stored', B)
+    await cleanupImages({ recipes: store.recipes, categories: store.categories, store: imageStore(), logger })
+    expect(sandbox.has('stored', A)).toBe(true)
+    expect(sandbox.has('stored', B)).toBe(false)
+  })
+
   it('with zero recipes deletes nothing, so a damaged or empty database cannot wipe every picture', async () => {
     sandbox.put('stored', A)
     sandbox.put('staged', B)
-    await cleanupImages({ recipes: store.recipes, store: imageStore(), logger })
+    await cleanupImages({ recipes: store.recipes, categories: store.categories, store: imageStore(), logger })
     expect(sandbox.has('stored', A)).toBe(true)
     expect(sandbox.has('staged', B)).toBe(false)
   })
@@ -56,13 +66,13 @@ describe('cleanupImages', () => {
   it('a recipe without a picture does not count as a reference to anything', async () => {
     store.recipes.create(recipeInput(store.categoryId('Mains')))
     sandbox.put('stored', A)
-    await cleanupImages({ recipes: store.recipes, store: imageStore(), logger })
+    await cleanupImages({ recipes: store.recipes, categories: store.categories, store: imageStore(), logger })
     expect(sandbox.has('stored', A)).toBe(false)
   })
 
   it('logs a warning and does not throw when the store fails', async () => {
     const failing: ImageStore = { ...imageStore(), cleanup: () => Promise.reject(new AppError(ERRORS.IMAGE_STORAGE_FAILURE)) }
-    await expect(cleanupImages({ recipes: store.recipes, store: failing, logger })).resolves.toBeUndefined()
+    await expect(cleanupImages({ recipes: store.recipes, categories: store.categories, store: failing, logger })).resolves.toBeUndefined()
     expect(logger.entries.map((entry) => [entry.level, entry.message])).toEqual([['warn', 'picture cleanup failed']])
   })
 })

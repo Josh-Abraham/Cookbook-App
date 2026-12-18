@@ -8,16 +8,20 @@ const SCHEMA = `
   CREATE TABLE categories (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
-    position INTEGER NOT NULL
+    position INTEGER NOT NULL,
+    color TEXT NOT NULL,
+    image_file TEXT NULL
   );
   CREATE UNIQUE INDEX categories_name_nocase ON categories(name COLLATE NOCASE);
-  INSERT INTO categories (name, position) VALUES
-    ('Breakfasts', 1), ('Soups & Salads', 2), ('Sides', 3), ('Mains', 4), ('Desserts & Baked Goods', 5), ('Cocktails', 6);
+  INSERT INTO categories (name, position, color) VALUES
+    ('Breakfasts', 1, 'sage'), ('Soups & Salads', 2, 'wheat'), ('Sides', 3, 'rose'), ('Mains', 4, 'sky'),
+    ('Desserts & Baked Goods', 5, 'lavender'), ('Holiday Bakes', 6, 'apricot'), ('Cocktails', 7, 'mint');
 
   CREATE TABLE recipes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     title TEXT NOT NULL,
     category_id INTEGER NOT NULL REFERENCES categories(id),
+    layout TEXT NOT NULL,
     total_time TEXT NOT NULL,
     yield TEXT NOT NULL,
     created_at TEXT NOT NULL,

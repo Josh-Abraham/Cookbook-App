@@ -1,18 +1,22 @@
 import Database from 'better-sqlite3'
 import type { Database as SqliteDatabase } from 'better-sqlite3'
-import type { CategoryName, CategorySummary } from '../category'
+import { sectionColorSchema } from '../category'
+import type { Category, CategoryName, CategorySummary, NewCategory } from '../category'
 import { fold } from '../fold'
 import { parseCategoryId } from '../ids'
 import type { CategoryId } from '../ids'
-import type { Category } from '../recipe'
-import type { CategoryRepository } from '../repository'
+import type { CategoryRepository, UpdatedCategoryPicture } from '../repository'
+import type { ImageId } from '../../images'
 import { AppError } from '../../errors/appError'
 import { ERRORS } from '../../errors/catalogue'
 import { guardDatabase } from './guard'
+import { columnOfImage, imageOfColumn } from './imageColumn'
 
 interface CategoryRow {
   readonly id: number
   readonly name: string
+  readonly color: string
+  readonly image_file: string | null
 }
 
 type CategoryCountRow = CategoryRow & { readonly recipe_count: number }
@@ -23,10 +27,10 @@ function isConstraint(error: unknown, code: string): boolean {
 
 export function createSqliteCategoryRepository(db: SqliteDatabase): CategoryRepository {
   const allRows = (): CategoryRow[] =>
-    db.prepare<[], CategoryRow>('SELECT id, name FROM categories ORDER BY position, id').all()
+    db.prepare<[], CategoryRow>('SELECT id, name, color, image_file FROM categories ORDER BY position, id').all()
 
   const requireRow = (id: CategoryId): CategoryRow => {
-    const row = db.prepare<[number], CategoryRow>('SELECT id, name FROM categories WHERE id = ?').get(id)
+    const row = db.prepare<[number], CategoryRow>('SELECT id, name, color, image_file FROM categories WHERE id = ?').get(id)
     if (row === undefined) throw new AppError(ERRORS.CATEGORY_NOT_FOUND, { params: { id } })
     return row
   }
@@ -41,21 +45,34 @@ export function createSqliteCategoryRepository(db: SqliteDatabase): CategoryRepo
     ids.forEach((id, position) => update.run(position, id))
   }
 
-  const toCategory = (id: number, name: string): Category => ({ id: parseCategoryId(id), name })
+  const toCategory = (row: CategoryRow): Category => ({
+    id: parseCategoryId(row.id),
+    name: row.name,
+    color: sectionColorSchema.parse(row.color),
+    image: imageOfColumn(row.image_file),
+  })
 
-  const createCategory = db.transaction((name: CategoryName): Category => {
-    requireNameFree(name, 0)
+  const createCategory = db.transaction((input: NewCategory): Category => {
+    requireNameFree(input.name, 0)
     const result = db
-      .prepare<[string]>('INSERT INTO categories (name, position) SELECT ?, COALESCE(MAX(position), -1) + 1 FROM categories')
-      .run(name)
-    return toCategory(Number(result.lastInsertRowid), name)
+      .prepare<[string, string, string | null]>(
+        'INSERT INTO categories (name, color, image_file, position) SELECT ?, ?, ?, COALESCE(MAX(position), -1) + 1 FROM categories',
+      )
+      .run(input.name, input.color, columnOfImage(input.image))
+    return toCategory(requireRow(parseCategoryId(Number(result.lastInsertRowid))))
   })
 
   const renameCategory = db.transaction((id: CategoryId, name: CategoryName): Category => {
     requireRow(id)
     requireNameFree(name, id)
     db.prepare<[string, number]>('UPDATE categories SET name = ? WHERE id = ?').run(name, id)
-    return toCategory(id, name)
+    return toCategory(requireRow(id))
+  })
+
+  const setCategoryPicture = db.transaction((id: CategoryId, image: ImageId | null): UpdatedCategoryPicture => {
+    const previousImage = imageOfColumn(requireRow(id).image_file)
+    db.prepare<[string | null, number]>('UPDATE categories SET image_file = ? WHERE id = ?').run(columnOfImage(image), id)
+    return { category: toCategory(requireRow(id)), previousImage }
   })
 
   const reorderCategories = db.transaction((ids: readonly CategoryId[]): void => {
@@ -66,7 +83,7 @@ export function createSqliteCategoryRepository(db: SqliteDatabase): CategoryRepo
     setPositions(ids)
   })
 
-  const deleteCategory = db.transaction((id: CategoryId): void => {
+  const deleteCategory = db.transaction((id: CategoryId): ImageId | null => {
     const row = requireRow(id)
     const rows = allRows()
     if (rows.length === 1) throw new AppError(ERRORS.CATEGORY_LAST)
@@ -74,6 +91,7 @@ export function createSqliteCategoryRepository(db: SqliteDatabase): CategoryRepo
     if ((recipes?.total ?? 0) > 0) throw new AppError(ERRORS.CATEGORY_NOT_EMPTY, { params: { name: row.name } })
     db.prepare<[number]>('DELETE FROM categories WHERE id = ?').run(id)
     setPositions(rows.filter((other) => other.id !== id).map((other) => other.id))
+    return imageOfColumn(row.image_file)
   })
 
   const translatingConflicts = <Result>(name: string, operation: () => Result): Result =>
@@ -91,20 +109,21 @@ export function createSqliteCategoryRepository(db: SqliteDatabase): CategoryRepo
       guardDatabase(() =>
         db
           .prepare<[], CategoryCountRow>(
-            `SELECT categories.id, categories.name, COUNT(recipes.id) AS recipe_count
+            `SELECT categories.id, categories.name, categories.color, categories.image_file, COUNT(recipes.id) AS recipe_count
              FROM categories LEFT JOIN recipes ON recipes.category_id = categories.id
              GROUP BY categories.id ORDER BY categories.position, categories.id`,
           )
           .all()
-          .map((row): CategorySummary => ({ ...toCategory(row.id, row.name), recipeCount: row.recipe_count })),
+          .map((row): CategorySummary => ({ ...toCategory(row), recipeCount: row.recipe_count })),
       ),
-    create: (name) => translatingConflicts(name, () => createCategory(name)),
+    create: (input) => translatingConflicts(input.name, () => createCategory(input)),
     rename: (id, name) => translatingConflicts(name, () => renameCategory(id, name)),
+    setPicture: (id, image) => guardDatabase(() => setCategoryPicture(id, image)),
     reorder: (ids) => guardDatabase(() => reorderCategories(ids)),
     delete: (id) =>
       guardDatabase(() => {
         try {
-          deleteCategory(id)
+          return deleteCategory(id)
         } catch (error: unknown) {
           if (!isConstraint(error, 'SQLITE_CONSTRAINT_FOREIGNKEY')) throw error
           throw new AppError(ERRORS.CATEGORY_NOT_EMPTY, { params: { name: String(id) }, cause: error })

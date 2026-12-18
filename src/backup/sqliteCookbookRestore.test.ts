@@ -310,14 +310,14 @@ describe('the database that is built', () => {
   it('keeps the exported category order but renumbers positions from zero', async () => {
     const source = await exportedFile(cookbook)
     editExportFile(source, (file) => {
-      file.exec('UPDATE categories SET position = (7 - id) * 10 + 3')
+      file.exec('UPDATE categories SET position = (8 - id) * 10 + 3')
     })
     await cookbook.import(source)
     const pending = openDatabase(pendingImportPaths(cookbook.userData).database)
     try {
       const rows = pending.prepare<[], { id: number; position: number }>('SELECT id, position FROM categories ORDER BY position').all()
-      expect(rows.map((row) => row.position)).toEqual([0, 1, 2, 3, 4, 5])
-      expect(rows.map((row) => row.id)).toEqual([6, 5, 4, 3, 2, 1])
+      expect(rows.map((row) => row.position)).toEqual([0, 1, 2, 3, 4, 5, 6])
+      expect(rows.map((row) => row.id)).toEqual([7, 6, 5, 4, 3, 2, 1])
     } finally {
       pending.close()
     }
@@ -329,7 +329,7 @@ describe('the database that is built', () => {
     const pending = openDatabase(pendingImportPaths(cookbook.userData).database)
     try {
       expect(storeOn(pending).recipes.list()).toEqual([])
-      expect(storeOn(pending).categories.list()).toHaveLength(6)
+      expect(storeOn(pending).categories.list()).toHaveLength(7)
     } finally {
       pending.close()
     }

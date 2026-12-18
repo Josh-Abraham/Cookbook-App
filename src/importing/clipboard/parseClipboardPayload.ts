@@ -3,7 +3,16 @@ import { AppError } from '../../errors/appError'
 import { ERRORS } from '../../errors/catalogue'
 import { SNIPPET_LIMITS } from './structuredDataSnippet'
 
-const payloadSchema = z.array(z.string())
+/** What the bookmarklet copied: the recipe JSON-LD blocks and the page's visible text ("" for an older bookmarklet). */
+export interface ClipboardPayload {
+  readonly blocks: readonly string[]
+  readonly pageText: string
+}
+
+const payloadSchema = z.union([
+  z.array(z.string()).transform((blocks): ClipboardPayload => ({ blocks, pageText: '' })),
+  z.object({ blocks: z.array(z.string()), pageText: z.string() }),
+])
 
 function invalid(reason: string, cause?: unknown): AppError {
   return new AppError(ERRORS.IMPORT_CLIPBOARD_INVALID, { params: { reason }, cause })
@@ -15,8 +24,8 @@ export function assertUsableClipboardText(text: string): void {
   if (text.trim() === '') throw invalid('empty')
 }
 
-/** Reads the bookmarklet's clipboard text: a JSON array of JSON-LD block strings, at most 2,000,000 characters. */
-export function parseClipboardPayload(text: string): readonly string[] {
+/** Reads the bookmarklet's clipboard text, at most 2,000,000 characters: { blocks, pageText }, or the older bare array of block strings. */
+export function parseClipboardPayload(text: string): ClipboardPayload {
   assertUsableClipboardText(text)
   let json: unknown
   try {

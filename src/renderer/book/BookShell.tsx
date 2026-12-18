@@ -54,7 +54,7 @@ export function BookShell({ position, tabs, spread }: BookShellProps) {
           <div className="page-foot">
             <div>
               {left.link == null ? null : (
-                <button type="button" className="add" onClick={left.link.onClick}>
+                <button type="button" className="add" title={left.link.label} onClick={left.link.onClick}>
                   ‹ {left.link.label}
                 </button>
               )}
@@ -79,7 +79,7 @@ export function BookShell({ position, tabs, spread }: BookShellProps) {
             <span className="page-number">{right.pageLabel}</span>
             <div className="next">
               {right.link == null ? null : (
-                <button type="button" className="add" onClick={right.link.onClick}>
+                <button type="button" className="add" title={right.link.label} onClick={right.link.onClick}>
                   {right.link.label} ›
                 </button>
               )}

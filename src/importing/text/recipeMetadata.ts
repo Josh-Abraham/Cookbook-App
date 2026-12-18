@@ -1,5 +1,5 @@
 import { formatMinutes } from '../duration'
-import { HOUR_WORDS, METADATA_LABELS, PATTERNS, SERVES_LABELS, VULGAR_FRACTIONS } from './ruleTables'
+import { FRACTION_CHARS, HOUR_WORDS, METADATA_LABELS, PATTERNS, SERVES_LABELS, VULGAR_FRACTIONS } from './ruleTables'
 import type { MetadataField } from './ruleTables'
 
 interface LabelledValue {
@@ -20,7 +20,14 @@ function escaped(label: string): string {
 
 const LABEL_PATTERN = LABELS.map(({ label }) => escaped(label)).join('|')
 const LABEL_AND_VALUE = new RegExp(`^(${LABEL_PATTERN})(\\s*[:\\-–]\\s*|\\s+)(.+)$`, 'i')
-const BEFORE_LABEL = new RegExp(`\\s+(?=(?:${LABEL_PATTERN})\\b)`, 'i')
+const OTHER_LABEL_PATTERN = LABELS.filter(({ label }) => !SERVES_LABELS.includes(label)).map(({ label }) => escaped(label)).join('|')
+const SERVES_LABEL_PATTERN = SERVES_LABELS.map(escaped).join('|')
+
+/** "servings" right after a number is that number's unit ("6 servings"), not the start of another field. */
+const BEFORE_LABEL = new RegExp(
+  `\\s+(?=(?:${OTHER_LABEL_PATTERN})\\b)|(?<![\\d${FRACTION_CHARS}])\\s+(?=(?:${SERVES_LABEL_PATTERN})\\b)`,
+  'i',
+)
 const LABEL_ALONE = new RegExp(`^(${LABEL_PATTERN})\\s*:?$`, 'i')
 
 function numberOf(text: string): number {

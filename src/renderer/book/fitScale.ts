@@ -1,15 +1,24 @@
-/** One page of the open book; the book, the spine and the stage are all sized from this. */
-export const PAGE_WIDTH = 684
+/** Narrowest and widest a single page of the open book gets drawn. */
+const MIN_PAGE_WIDTH = 550
+const MAX_PAGE_WIDTH = 684
 /** Desk room around the book: its boards on the left, the side tabs on the right. */
 const STAGE_SIDE_ROOM = 180
 
-/** The fixed size the desk is drawn at (about 16:9); the window shows it scaled to fit. */
-export const STAGE_WIDTH = PAGE_WIDTH * 2 + STAGE_SIDE_ROOM
 export const STAGE_HEIGHT = 870
 
 const LARGEST_SCALE = 1.5
 
-/** How much to scale the desk so all of it fits the window, growing on big screens up to a limit. */
-export function fitScale(viewWidth: number, viewHeight: number): number {
-  return Math.min(viewWidth / STAGE_WIDTH, viewHeight / STAGE_HEIGHT, LARGEST_SCALE)
+export interface StageFit {
+  /** One page of the open book; the book, the spine and the stage are all sized from this. */
+  readonly pageWidth: number
+  readonly stageWidth: number
+  readonly scale: number
+}
+
+/** The desk's page width follows the window's shape, then the desk is scaled to fit, growing on big screens up to a limit. */
+export function fitStage(viewWidth: number, viewHeight: number): StageFit {
+  const wantedPageWidth = ((viewWidth / viewHeight) * STAGE_HEIGHT - STAGE_SIDE_ROOM) / 2
+  const pageWidth = Math.min(Math.max(wantedPageWidth, MIN_PAGE_WIDTH), MAX_PAGE_WIDTH)
+  const stageWidth = pageWidth * 2 + STAGE_SIDE_ROOM
+  return { pageWidth, stageWidth, scale: Math.min(viewWidth / stageWidth, viewHeight / STAGE_HEIGHT, LARGEST_SCALE) }
 }

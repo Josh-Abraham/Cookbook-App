@@ -36,8 +36,8 @@ export interface ClipboardImportDependencies {
 export function importRecipeFromClipboard(dependencies: ClipboardImportDependencies): (text: string) => Promise<ImportOutcome> {
   const { stages, picture } = dependencies
   return async (text) => {
-    const blocks = stages.time(IMPORT_STAGES.parseClipboard, () => parseClipboardPayload(text))
-    const extracted = stages.time(IMPORT_STAGES.extract, () => extractRecipe(blocks))
+    const { blocks, pageText } = stages.time(IMPORT_STAGES.parseClipboard, () => parseClipboardPayload(text))
+    const extracted = stages.time(IMPORT_STAGES.extract, () => extractRecipe(blocks, pageText))
     if (extracted === null) throw new AppError(ERRORS.IMPORT_NO_RECIPE_FOUND)
     return withPicture(extracted.outcome, await picture(extracted.imageUrl))
   }

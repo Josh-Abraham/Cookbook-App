@@ -28,7 +28,7 @@ export function addRecipeSpread({ flow, actions, categories, contents, page }: A
       return readingSpread({ contents, source: flow.source })
     case 'edit':
       return editingSpread({
-        editing: { draft: flow.draft, categories, tried: flow.tried, onChange: actions.changeDraft, onChoosePicture: actions.choosePicture },
+        editing: { draft: flow.draft, categories, tried: flow.tried, focus: flow.focus, onChange: actions.changeDraft, onChoosePicture: actions.choosePicture },
         notice: flow.notice,
         page,
       })

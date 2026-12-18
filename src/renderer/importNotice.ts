@@ -16,8 +16,7 @@ function readFromHandwriting(imported: Imported): boolean {
 function originNotice(imported: Imported, scanKind: ScanKind | null): string | null {
   if (readFromHandwriting(imported)) return 'Read from handwriting'
   if ('readVia' in imported && imported.readVia === 'ocr' && scanKind !== null) return `Read from ${scanKind}`
-  if (!('source' in imported)) return null
-  return imported.source === 'text' ? 'Imported from copied text' : 'Imported from Send to Cookbook'
+  return null
 }
 
 function proofreadRequest(imported: Imported): string {
@@ -37,7 +36,11 @@ export function noticeFor(imported: Imported, scanKind: ScanKind | null): string
   const origin = originNotice(imported, scanKind)
   const sentences = [proofreadRequest(imported), ...handwritingWarnings(imported)].filter((sentence) => sentence !== '')
   const tail = sentences.map((sentence) => ` ${sentence}`).join('')
-  if (imported.kind === 'complete') return origin === null && tail === '' ? null : `${origin ?? 'Imported'}.${tail}`
+  if (imported.kind === 'complete') return origin === null ? (tail === '' ? null : tail.trim()) : `${origin}.${tail}`
   const missing = `the recipe is missing: ${imported.missing.join(', ')}. Add what is missing before saving.`
-  return `${origin ?? 'Imported'}, but ${missing}${tail}`
+  return `${origin === null ? capitalised(missing) : `${origin}, but ${missing}`}${tail}`
+}
+
+function capitalised(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }

@@ -3,7 +3,9 @@ import { importUrlSchema } from '../pictures/importUrl'
 import type { ImportUrl } from '../pictures/importUrl'
 import { displayTotalTime } from '../duration'
 import { limitedDraft, outcomeOfDraft } from '../recipeDraftOutcome'
-import { plainText, textRows } from '../text'
+import { ingredientText, plainText, textRows } from '../text'
+import { PATTERNS } from '../text/ruleTables'
+import { metadataOfPageText } from './pageTextMetadata'
 
 const MAX_DEPTH = 10
 
@@ -31,7 +33,7 @@ function stringsOf(value: unknown): unknown[] {
 
 function ingredientsOf(node: JsonObject): string[] {
   return stringsOf(node['recipeIngredient'])
-    .flatMap((item) => (typeof item === 'string' ? [plainText(item)] : []))
+    .flatMap((item) => (typeof item === 'string' ? [ingredientText(plainText(item))] : []))
     .filter((item) => item !== '')
 }
 
@@ -54,17 +56,34 @@ function instructionItems(value: unknown, depth: number): InstructionItem[] {
   return typeof stepText === 'string' ? textRows(stepText).map((text) => ({ kind: 'step', text })) : []
 }
 
-function instructionsOf(node: JsonObject): string[] {
-  const items = instructionItems(node['recipeInstructions'], 0)
-  const sectionCount = items.filter((item) => item.kind === 'section').length
-  return items
-    .flatMap((item) => (item.kind === 'step' ? [item.text] : sectionCount > 1 && item.name !== '' ? [item.name] : []))
+interface StepGroup {
+  readonly name: string
+  readonly steps: string[]
 }
 
+function groupsOf(items: ReadonlyArray<InstructionItem>): StepGroup[] {
+  const groups: StepGroup[] = [{ name: '', steps: [] }]
+  for (const item of items) {
+    if (item.kind === 'section') groups.push({ name: item.name, steps: [] })
+    else groups.at(-1)?.steps.push(item.text)
+  }
+  return groups.filter((group) => group.steps.length > 0)
+}
+
+/** With several named groups, the first step of each carries its group's name ("Croutons: Heat oil…"); no step is a bare name. */
+function instructionsOf(node: JsonObject): string[] {
+  const groups = groupsOf(instructionItems(node['recipeInstructions'], 0))
+  const prefixed = groups.filter((group) => group.name !== '').length > 1
+  return groups.flatMap((group) =>
+    group.steps.map((step, index) => (prefixed && index === 0 && group.name !== '' ? `${group.name}: ${step}` : step)),
+  )
+}
+
+/** The first stated yield; a bare number ("12") reads as servings ("Serves 12"). */
 function yieldOf(value: unknown): string {
   for (const item of stringsOf(value)) {
     const text = typeof item === 'string' ? plainText(item) : typeof item === 'number' ? String(item) : ''
-    if (text !== '') return text
+    if (text !== '') return PATTERNS.plainNumber.test(text) ? `Serves ${text}` : text
   }
   return ''
 }
@@ -87,11 +106,14 @@ function imageUrlOf(node: JsonObject): ImportUrl | null {
   return null
 }
 
-function outcomeOf(node: JsonObject): ImportOutcome {
+function outcomeOf(node: JsonObject, pageText: string): ImportOutcome {
+  const structuredTime = displayTotalTime({ total: node['totalTime'], prep: node['prepTime'], cook: node['cookTime'] })
+  const structuredYield = yieldOf(node['recipeYield'])
+  const fromPage = structuredTime === '' || structuredYield === '' ? metadataOfPageText(pageText) : { totalTime: '', yield: '' }
   const draft: RecipeDraft = {
     title: titleOf(node),
-    totalTime: displayTotalTime({ total: node['totalTime'], prep: node['prepTime'], cook: node['cookTime'] }),
-    yield: yieldOf(node['recipeYield']),
+    totalTime: structuredTime || fromPage.totalTime,
+    yield: structuredYield || fromPage.yield,
     ingredients: ingredientsOf(node),
     instructions: instructionsOf(node),
     notes: '',
@@ -105,19 +127,22 @@ export interface ExtractedRecipe {
   readonly imageUrl: ImportUrl | null
 }
 
-function extractedOfBlock(block: string): ExtractedRecipe[] {
+function extractedOfBlock(block: string, pageText: string): ExtractedRecipe[] {
   try {
-    return recipeNodes(JSON.parse(block), 0).map((node) => ({ outcome: outcomeOf(node), imageUrl: imageUrlOf(node) }))
+    return recipeNodes(JSON.parse(block), 0).map((node) => ({ outcome: outcomeOf(node, pageText), imageUrl: imageUrlOf(node) }))
   } catch {
     return []
   }
 }
 
-/** Reads schema.org Recipe JSON-LD blocks; prefers the first complete recipe, else the first partial one, else null. */
-export function extractRecipe(blocks: readonly string[]): ExtractedRecipe | null {
+/**
+ * Reads schema.org Recipe JSON-LD blocks; prefers the first complete recipe, else the first partial one, else null.
+ * A total time or yield the JSON-LD lacks is read from the page text; a JSON-LD value always wins.
+ */
+export function extractRecipe(blocks: readonly string[], pageText = ''): ExtractedRecipe | null {
   let firstPartial: ExtractedRecipe | null = null
   for (const block of blocks) {
-    for (const extracted of extractedOfBlock(block)) {
+    for (const extracted of extractedOfBlock(block, pageText)) {
       if (extracted.outcome.kind === 'complete') return extracted
       firstPartial ??= extracted
     }
@@ -126,6 +151,6 @@ export function extractRecipe(blocks: readonly string[]): ExtractedRecipe | null
 }
 
 /** The recipe chosen by extractRecipe, without its picture. */
-export function extractRecipeDraft(blocks: readonly string[]): ImportOutcome | null {
-  return extractRecipe(blocks)?.outcome ?? null
+export function extractRecipeDraft(blocks: readonly string[], pageText = ''): ImportOutcome | null {
+  return extractRecipe(blocks, pageText)?.outcome ?? null
 }

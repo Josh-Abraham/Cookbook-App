@@ -16,6 +16,7 @@ interface RecipeSpreadProps {
   readonly page: number
   readonly previous: FooterLink | null
   readonly next: FooterLink | null
+  readonly onAddNote: () => void
 }
 
 /** The pages shown while a recipe is still being fetched. */
@@ -37,7 +38,7 @@ function pageOf(blocks: readonly Block[], renderBlock: (block: Block, index: num
 }
 
 /** A recipe's two pages, laid out by the recipe's saved layout. */
-export function recipeSpread({ recipe, categoryName, page, previous, next }: RecipeSpreadProps): Spread {
+export function recipeSpread({ recipe, categoryName, page, previous, next, onAddNote }: RecipeSpreadProps): Spread {
   const layout = LAYOUTS[recipe.layout]
   const content: BlockContent = {
     title: recipe.title,
@@ -47,7 +48,7 @@ export function recipeSpread({ recipe, categoryName, page, previous, next }: Rec
     notes: recipe.notes.trim(),
     imageUrl: recipe.imageUrl,
   }
-  const render = (block: Block, index: number) => <RecipeBlock key={index} block={block} content={content} noteStyle={layout.notes} />
+  const render = (block: Block, index: number) => <RecipeBlock key={index} block={block} content={content} noteStyle={layout.notes} onAddNote={onAddNote} />
   return {
     left: { header: categoryName, pageLabel: String(page), body: pageOf(layout.left, render), link: previous },
     right: { header: '', pageLabel: String(page + 1), body: pageOf(layout.right, render), link: next },

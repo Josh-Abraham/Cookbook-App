@@ -148,6 +148,12 @@ describe('metadata (criterion 6, A20)', () => {
     expect(draft.ingredients).toHaveLength(3)
   })
 
+  it('reads several labelled values on one line, with "servings" as the unit of a number', () => {
+    const draft = draftOf(parse('Soup\nPrep Time: 20 mins Cook Time: 50 mins Total Time: 1 hr 10 mins Servings: 6 servings\nIngredients\n1 onion\nInstructions\nBoil it until soft.'))
+    expect(draft.totalTime).toBe('1 hr 10 min')
+    expect(draft.yield).toBe('6 servings')
+  })
+
   it('does not sum prep and cook when only one is present', () => {
     const draft = draftOf(parse('Soup\nPrep time: 10 min\nIngredients\n1 onion\nInstructions\nBoil it until soft.'))
     expect(draft.totalTime).toBe('')

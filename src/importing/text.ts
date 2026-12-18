@@ -60,3 +60,8 @@ export function textRows(html: string): string[] {
     .map(collapseWhitespace)
     .filter((row) => row !== '')
 }
+
+/** An ingredient row as one line, with the stray space some sites leave before a comma ("garlic , smashed") removed. */
+export function ingredientText(row: string): string {
+  return row.replace(/\s+,/g, ',')
+}

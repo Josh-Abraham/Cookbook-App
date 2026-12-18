@@ -1,5 +1,6 @@
 import type { ImportOutcome, RecipeDraft } from '../importOutcome'
 import { limitedDraft, outcomeOfDraft } from '../recipeDraftOutcome'
+import { ingredientText } from '../text'
 import { noiseFreeLines } from './recipeNoise'
 import { extractMetadata } from './recipeMetadata'
 import { headingKind, isIngredientLike, joinWrappedLines, stripMarkers } from './recipeLines'
@@ -127,7 +128,7 @@ export function parseCleanedLines(cleaned: ReadonlyArray<string>): ImportOutcome
   const { ingredients, instructions, notes } = sectioned ? rowsOfSections(body) : rowsWithoutSections(body)
   if (ingredients.length === 0 && instructions.length === 0) return null
   if (!sectioned && ingredients.length === 0 && !body.some(looksLikeRecipeStep)) return null
-  const draft: RecipeDraft = { title, totalTime, yield: yieldText, ingredients, instructions, notes: notes.join('\n') }
+  const draft: RecipeDraft = { title, totalTime, yield: yieldText, ingredients: ingredients.map(ingredientText), instructions, notes: notes.join('\n') }
   return outcomeOfDraft(limitedDraft(draft))
 }
 

@@ -92,6 +92,7 @@ export function BookScreen({ categories, recipes, page, onNavigate, recipeFlow, 
       page: entry.page,
       previous: before === undefined ? null : { label: before.recipe.title, onClick: () => openRecipePage(before.recipe.id) },
       next: after === undefined ? null : { label: after.recipe.title, onClick: () => openRecipePage(after.recipe.id) },
+      onAddNote: () => recipeFlow.addNote(recipeId, page),
     })
   }
 

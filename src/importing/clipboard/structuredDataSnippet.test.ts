@@ -10,11 +10,13 @@ const SELECTOR = 'script[type="application/ld+json"]'
 
 interface FakeDocument {
   querySelectorAll(selector: string): Array<{ textContent: string | null }>
+  body: { innerText: string }
 }
 
-function documentOf(scripts: readonly (string | null)[]): FakeDocument {
+function documentOf(scripts: readonly (string | null)[], pageText = ''): FakeDocument {
   return {
     querySelectorAll: (selector) => (selector === SELECTOR ? scripts.map((textContent) => ({ textContent })) : []),
+    body: { innerText: pageText },
   }
 }
 
@@ -26,7 +28,7 @@ describe('pickRecipeBlocks (amendment K)', () => {
   const limits = SNIPPET_LIMITS
 
   it('has the specified caps', () => {
-    expect(SNIPPET_LIMITS).toEqual({ maxBlockChars: 1_000_000, maxPayloadChars: 2_000_000 })
+    expect(SNIPPET_LIMITS).toEqual({ maxBlockChars: 1_000_000, maxPayloadChars: 2_000_000, maxPageTextChars: 100_000 })
   })
 
   it('keeps only parseable blocks that contain a Recipe, in every JSON-LD shape', () => {
@@ -47,7 +49,7 @@ describe('pickRecipeBlocks (amendment K)', () => {
   })
 
   it('keeps a block exactly at the block cap and drops one char more as too large', () => {
-    const small = { maxBlockChars: 200, maxPayloadChars: 10_000 }
+    const small = { maxBlockChars: 200, maxPayloadChars: 10_000, maxPageTextChars: 100 }
     const base = jsonLd({ '@type': 'Recipe', name: '' }).length
     const exact = jsonLd({ '@type': 'Recipe', name: 'x'.repeat(small.maxBlockChars - base) })
     expect(exact).toHaveLength(small.maxBlockChars)
@@ -56,7 +58,7 @@ describe('pickRecipeBlocks (amendment K)', () => {
   })
 
   it('stops adding blocks at the payload cap and reports it', () => {
-    const small = { maxBlockChars: 1000, maxPayloadChars: 1000 }
+    const small = { maxBlockChars: 1000, maxPayloadChars: 1000, maxPageTextChars: 100 }
     const base = jsonLd({ '@type': 'Recipe', name: '' }).length
     const block = jsonLd({ '@type': 'Recipe', name: 'x'.repeat(600 - base) })
     expect(pickRecipeBlocks([block, block], small)).toEqual({ blocks: [block], tooLarge: true })
@@ -97,7 +99,7 @@ describe('bookmarklet URL (criterion 13, amendment O)', () => {
     await settleTasks()
     expect(alerts).toEqual([BOOKMARKLET_MESSAGES.copied])
     expect(BOOKMARKLET_MESSAGES.copied).toBe('Recipe copied. Switch to Cookbook and click Paste.')
-    expect(JSON.parse(written[0] ?? '')).toEqual([recipeBlock({ name: 'Copied' })])
+    expect(JSON.parse(written[0] ?? '')).toEqual({ blocks: [recipeBlock({ name: 'Copied' })], pageText: '' })
   })
 
   it('writes a payload the app can read back into the same recipe', async () => {
@@ -107,8 +109,32 @@ describe('bookmarklet URL (criterion 13, amendment O)', () => {
       return Promise.resolve()
     })
     await settleTasks()
-    const blocks = parseClipboardPayload(written[0] ?? '')
-    expect(extractRecipeDraft(blocks)).toMatchObject({ kind: 'complete', draft: { title: 'Round trip' } })
+    const { blocks, pageText } = parseClipboardPayload(written[0] ?? '')
+    expect(extractRecipeDraft(blocks, pageText)).toMatchObject({ kind: 'complete', draft: { title: 'Round trip' } })
+  })
+
+  it('copies the page text next to the blocks, cut at the page-text cap', async () => {
+    const written: string[] = []
+    const pageText = 'Servings\n6\n'.repeat(SNIPPET_LIMITS.maxPageTextChars)
+    run(documentOf([recipeBlock()], pageText), (text) => {
+      written.push(text)
+      return Promise.resolve()
+    })
+    await settleTasks()
+    const payload = parseClipboardPayload(written[0] ?? '')
+    expect(payload.pageText).toBe(pageText.slice(0, SNIPPET_LIMITS.maxPageTextChars))
+  })
+
+  it('copies the blocks without page text when the page text would push the payload over the cap', async () => {
+    const written: string[] = []
+    const nearlyFull = recipeBlock({ name: 'x'.repeat(SNIPPET_LIMITS.maxBlockChars - 200) })
+    const alerts = run(documentOf([nearlyFull, recipeBlock({ name: 'y'.repeat(SNIPPET_LIMITS.maxBlockChars - 200) })], '"'.repeat(SNIPPET_LIMITS.maxPageTextChars)), (text) => {
+      written.push(text)
+      return Promise.resolve()
+    })
+    await settleTasks()
+    expect(alerts).toEqual([BOOKMARKLET_MESSAGES.copied])
+    expect(parseClipboardPayload(written[0] ?? '').pageText).toBe('')
   })
 
   it('alerts "No recipe found" and copies nothing when the page has no Recipe', async () => {

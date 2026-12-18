@@ -110,7 +110,7 @@ describe('importFromClipboard (criteria 11, 12)', () => {
     const outcome = valueOf(await handlers.recipesImportFromClipboard())
     expect(outcome.kind).toBe('complete')
     expect(outcome.draft.ingredients).toHaveLength(16)
-    expect(outcome.draft.instructions).toHaveLength(9)
+    expect(outcome.draft.instructions).toHaveLength(7)
     expect(countRows(store.db, 'recipes')).toBe(0)
     const entry = onlyEntry()
     expect(entry.level).toBe('info')

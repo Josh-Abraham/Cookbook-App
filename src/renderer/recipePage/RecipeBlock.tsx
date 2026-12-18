@@ -14,6 +14,8 @@ interface RecipeBlockProps {
   readonly block: Block
   readonly content: BlockContent
   readonly noteStyle: NoteStyle
+  /** Opens the recipe for editing at its notes; offered where empty notes would be. */
+  readonly onAddNote: () => void
 }
 
 const DEFAULT_TITLE_SIZE = 38
@@ -25,8 +27,8 @@ export function blockPlacement(block: Block): CSSProperties {
 }
 
 /** One block of a recipe page, absolutely placed at its layout position. */
-export function RecipeBlock({ block, content, noteStyle }: RecipeBlockProps) {
-  const body = renderBody(block, content, noteStyle)
+export function RecipeBlock({ block, content, noteStyle, onAddNote }: RecipeBlockProps) {
+  const body = renderBody(block, content, noteStyle, onAddNote)
   if (body === null) return null
   return (
     <div className="block" style={blockPlacement(block)}>
@@ -35,7 +37,7 @@ export function RecipeBlock({ block, content, noteStyle }: RecipeBlockProps) {
   )
 }
 
-function renderBody(block: Block, content: BlockContent, noteStyle: NoteStyle) {
+function renderBody(block: Block, content: BlockContent, noteStyle: NoteStyle, onAddNote: () => void) {
   const { options } = block
   switch (block.kind) {
     case 'title': {
@@ -89,9 +91,15 @@ function renderBody(block: Block, content: BlockContent, noteStyle: NoteStyle) {
         </>
       )
     case 'notes':
-      return content.notes === '' ? null : (
+      return (
         <NoteFrame style={noteStyle}>
-          <div className={noteTextClass(noteStyle)}>{content.notes}</div>
+          {content.notes === '' ? (
+            <button type="button" className="add" onClick={onAddNote}>
+              + Add a note
+            </button>
+          ) : (
+            <div className={noteTextClass(noteStyle)}>{content.notes}</div>
+          )}
         </NoteFrame>
       )
     case 'flow':

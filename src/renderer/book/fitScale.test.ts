@@ -1,38 +1,50 @@
 import { describe, expect, it } from 'vitest'
-import { fitScale, STAGE_HEIGHT, STAGE_WIDTH } from './fitScale'
+import { fitStage, STAGE_HEIGHT } from './fitScale'
 
 const WINDOWS: ReadonlyArray<[number, number]> = [
   [1280, 800],
+  [1440, 900],
   [1920, 1080],
+  [2000, 1250],
+  [800, 1200],
+  [3000, 900],
 ]
 
-describe('fitScale', () => {
-  it('is 1 when the window is exactly the desk size', () => {
-    expect(fitScale(STAGE_WIDTH, STAGE_HEIGHT)).toBe(1)
+describe('fitStage', () => {
+  it('fits the whole desk inside any window', () => {
+    for (const [width, height] of WINDOWS) {
+      const { stageWidth, scale } = fitStage(width, height)
+      expect(stageWidth * scale).toBeLessThanOrEqual(width + 1e-9)
+      expect(STAGE_HEIGHT * scale).toBeLessThanOrEqual(height + 1e-9)
+    }
   })
 
-  it('shrinks to the smaller of width and height', () => {
-    expect(fitScale(STAGE_WIDTH / 2, 5000)).toBe(0.5)
-    expect(fitScale(5000, 435)).toBe(0.5)
+  it.each([
+    [1440, 900],
+    [2000, 1250],
+    [1920, 1080],
+  ])('fills a %i x %i window in both directions', (width, height) => {
+    const { stageWidth, scale } = fitStage(width, height)
+    expect(stageWidth * scale).toBeCloseTo(width)
+    expect(STAGE_HEIGHT * scale).toBeCloseTo(height)
   })
 
-  it('never grows past 1.5', () => {
-    expect(fitScale(10000, 10000)).toBe(1.5)
+  it('narrows the pages for a squarer window and widens them for a wider one', () => {
+    expect(fitStage(1440, 900).pageWidth).toBeCloseTo(606)
+    expect(fitStage(1920, 1080).pageWidth).toBeLessThan(684)
+    expect(fitStage(1920, 1000).pageWidth).toBe(684)
   })
 
-  it('never grows past 1.5 and reaches it exactly at 1.5 times the desk', () => {
-    expect(fitScale(STAGE_WIDTH * 1.5, STAGE_HEIGHT * 1.5)).toBe(1.5)
-    expect(fitScale(STAGE_WIDTH * 1.4, STAGE_HEIGHT * 1.4)).toBeCloseTo(1.4)
+  it('keeps pages between 550 and 684 wide, letterboxing past that', () => {
+    const tall = fitStage(800, 1200)
+    expect(tall.pageWidth).toBe(550)
+    expect(STAGE_HEIGHT * tall.scale).toBeLessThan(1200)
+    const wide = fitStage(3000, 900)
+    expect(wide.pageWidth).toBe(684)
+    expect(wide.stageWidth * wide.scale).toBeLessThan(3000)
   })
 
-  it.each(WINDOWS)('fits the whole desk inside a %i x %i window', (width, height) => {
-    const scale = fitScale(width, height)
-    expect(STAGE_WIDTH * scale).toBeLessThanOrEqual(width)
-    expect(STAGE_HEIGHT * scale).toBeLessThanOrEqual(height)
-  })
-
-  it('fills a 16:9 window edge to edge instead of leaving desk at the sides', () => {
-    const scale = fitScale(1920, 1080)
-    expect(STAGE_WIDTH * scale).toBeGreaterThan(1920 * 0.99)
+  it('never scales past 1.5', () => {
+    expect(fitStage(10000, 10000).scale).toBe(1.5)
   })
 })

@@ -55,7 +55,7 @@ export const VULGAR_FRACTIONS: Readonly<Record<string, number>> = {
   '⅞': 7 / 8,
 }
 
-const FRACTION_CHARS = Object.keys(VULGAR_FRACTIONS).join('')
+export const FRACTION_CHARS = Object.keys(VULGAR_FRACTIONS).join('')
 const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?'
 const WEEKDAY = '(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*,?\\s+'
 const CLOCK = '\\d{1,2}:\\d{2}(?::\\d{2})?(?:\\s*[ap]m)?'

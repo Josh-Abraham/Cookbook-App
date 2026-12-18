@@ -189,6 +189,13 @@ describe('instructions (criterion 3)', () => {
     expect(draft.instructions).toEqual(['Heat to 350°F.', 'Bake well.'])
   })
 
+  it('collapses an ingredient note wrapped in doubled brackets, leaving single brackets alone', () => {
+    const draft = completeDraft({
+      recipeIngredient: ['2 oz bourbon ((I like a wheated one))', '1 orange (( for garnish ))', '1 can (14 oz) tomatoes'],
+    })
+    expect(draft.ingredients).toEqual(['2 oz bourbon (I like a wheated one)', '1 orange (for garnish)', '1 can (14 oz) tomatoes'])
+  })
+
   it('treats a missing or malformed instructions value as no instructions', () => {
     for (const recipeInstructions of [undefined, null, 5, {}, [], '', '   ', [{ '@type': 'HowToStep' }]]) {
       const outcome = extractRecipeDraft([recipeBlock({ recipeInstructions })])

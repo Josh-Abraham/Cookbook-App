@@ -61,7 +61,10 @@ export function textRows(html: string): string[] {
     .filter((row) => row !== '')
 }
 
-/** An ingredient row as one line, with the stray space some sites leave before a comma ("garlic , smashed") removed. */
+/**
+ * An ingredient row as one line, cleaned of two habits of recipe sites: a stray space before a comma ("garlic , smashed"),
+ * and a note wrapped in brackets twice ("((for garnish))") because the site brackets a note that already has its own.
+ */
 export function ingredientText(row: string): string {
-  return row.replace(/\s+,/g, ',')
+  return row.replace(/\s+,/g, ',').replace(/\(\(\s*([^()]*?)\s*\)\)/g, '($1)')
 }

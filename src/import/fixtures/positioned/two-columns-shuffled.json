@@ -1,0 +1,584 @@
+{
+ "description": "Title and metadata span the page; ingredients left, method right at the same baselines; footer spans",
+ "expectedLines": [
+  "Vegan Chili",
+  "Serves: 8 Total time: 50 min",
+  "Ingredients",
+  "1 Tbsp olive oil",
+  "1 large onion",
+  "4 cloves garlic",
+  "1 tsp chili powder",
+  "2 tsp hot sauce",
+  "1 can tomatoes",
+  "Method",
+  "1. Heat the oil in a large pot.",
+  "2. Add the onion and garlic.",
+  "3. Cook until softened.",
+  "4. Add the chili powder.",
+  "5. Stir in the tomatoes.",
+  "6. Simmer for 25 minutes.",
+  "Enjoy with cornbread and crackers, or whatever toppings you prefer, and a squeeze of lime"
+ ],
+ "pages": [
+  {
+   "pageNumber": 1,
+   "width": 612,
+   "height": 792,
+   "items": [
+    {
+     "text": "oil",
+     "x": 396.0,
+     "y": 158,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "25",
+     "x": 408.0,
+     "y": 248,
+     "width": 12.0,
+     "fontSize": 12
+    },
+    {
+     "text": "Enjoy",
+     "x": 72,
+     "y": 296,
+     "width": 30.0,
+     "fontSize": 12
+    },
+    {
+     "text": "large",
+     "x": 444.0,
+     "y": 158,
+     "width": 30.0,
+     "fontSize": 12
+    },
+    {
+     "text": "in",
+     "x": 374.0,
+     "y": 230,
+     "width": 12.0,
+     "fontSize": 12
+    },
+    {
+     "text": "or",
+     "x": 272.0,
+     "y": 296,
+     "width": 12.0,
+     "fontSize": 12
+    },
+    {
+     "text": "Chili",
+     "x": 140.0,
+     "y": 72,
+     "width": 60.0,
+     "fontSize": 24
+    },
+    {
+     "text": "tsp",
+     "x": 82.0,
+     "y": 212,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "onion",
+     "x": 116.0,
+     "y": 176,
+     "width": 30.0,
+     "fontSize": 12
+    },
+    {
+     "text": "prefer,",
+     "x": 414.0,
+     "y": 296,
+     "width": 42.0,
+     "fontSize": 12
+    },
+    {
+     "text": "2",
+     "x": 72,
+     "y": 230,
+     "width": 6.0,
+     "fontSize": 12
+    },
+    {
+     "text": "and",
+     "x": 424.0,
+     "y": 176,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "sauce",
+     "x": 126.0,
+     "y": 230,
+     "width": 30.0,
+     "fontSize": 12
+    },
+    {
+     "text": "4",
+     "x": 72,
+     "y": 194,
+     "width": 6.0,
+     "fontSize": 12
+    },
+    {
+     "text": "min",
+     "x": 212.0,
+     "y": 100,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "1",
+     "x": 72,
+     "y": 248,
+     "width": 6.0,
+     "fontSize": 12
+    },
+    {
+     "text": "Tbsp",
+     "x": 82.0,
+     "y": 158,
+     "width": 24.0,
+     "fontSize": 12
+    },
+    {
+     "text": "Add",
+     "x": 346.0,
+     "y": 212,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "Cook",
+     "x": 346.0,
+     "y": 194,
+     "width": 24.0,
+     "fontSize": 12
+    },
+    {
+     "text": "tomatoes.",
+     "x": 412.0,
+     "y": 230,
+     "width": 54.0,
+     "fontSize": 12
+    },
+    {
+     "text": "garlic",
+     "x": 122.0,
+     "y": 194,
+     "width": 36.0,
+     "fontSize": 12
+    },
+    {
+     "text": "6.",
+     "x": 330,
+     "y": 248,
+     "width": 12.0,
+     "fontSize": 12
+    },
+    {
+     "text": "powder.",
+     "x": 424.0,
+     "y": 212,
+     "width": 42.0,
+     "fontSize": 12
+    },
+    {
+     "text": "the",
+     "x": 368.0,
+     "y": 212,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "chili",
+     "x": 390.0,
+     "y": 212,
+     "width": 30.0,
+     "fontSize": 12
+    },
+    {
+     "text": "Add",
+     "x": 346.0,
+     "y": 176,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "1",
+     "x": 72,
+     "y": 212,
+     "width": 6.0,
+     "fontSize": 12
+    },
+    {
+     "text": "3.",
+     "x": 330,
+     "y": 194,
+     "width": 12.0,
+     "fontSize": 12
+    },
+    {
+     "text": "Stir",
+     "x": 346.0,
+     "y": 230,
+     "width": 24.0,
+     "fontSize": 12
+    },
+    {
+     "text": "Total",
+     "x": 128.0,
+     "y": 100,
+     "width": 30.0,
+     "fontSize": 12
+    },
+    {
+     "text": "onion",
+     "x": 390.0,
+     "y": 176,
+     "width": 30.0,
+     "fontSize": 12
+    },
+    {
+     "text": "minutes.",
+     "x": 424.0,
+     "y": 248,
+     "width": 48.0,
+     "fontSize": 12
+    },
+    {
+     "text": "2.",
+     "x": 330,
+     "y": 176,
+     "width": 12.0,
+     "fontSize": 12
+    },
+    {
+     "text": "softened.",
+     "x": 408.0,
+     "y": 194,
+     "width": 54.0,
+     "fontSize": 12
+    },
+    {
+     "text": "in",
+     "x": 418.0,
+     "y": 158,
+     "width": 12.0,
+     "fontSize": 12
+    },
+    {
+     "text": "until",
+     "x": 374.0,
+     "y": 194,
+     "width": 30.0,
+     "fontSize": 12
+    },
+    {
+     "text": "tomatoes",
+     "x": 104.0,
+     "y": 248,
+     "width": 48.0,
+     "fontSize": 12
+    },
+    {
+     "text": "of",
+     "x": 538.0,
+     "y": 296,
+     "width": 12.0,
+     "fontSize": 12
+    },
+    {
+     "text": "Method",
+     "x": 330,
+     "y": 140,
+     "width": 36.0,
+     "fontSize": 12
+    },
+    {
+     "text": "8",
+     "x": 118.0,
+     "y": 100,
+     "width": 6.0,
+     "fontSize": 12
+    },
+    {
+     "text": "the",
+     "x": 368.0,
+     "y": 176,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "can",
+     "x": 82.0,
+     "y": 248,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "whatever",
+     "x": 288.0,
+     "y": 296,
+     "width": 48.0,
+     "fontSize": 12
+    },
+    {
+     "text": "Serves:",
+     "x": 72,
+     "y": 100,
+     "width": 42.0,
+     "fontSize": 12
+    },
+    {
+     "text": "the",
+     "x": 374.0,
+     "y": 158,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "olive",
+     "x": 110.0,
+     "y": 158,
+     "width": 30.0,
+     "fontSize": 12
+    },
+    {
+     "text": "Heat",
+     "x": 346.0,
+     "y": 158,
+     "width": 24.0,
+     "fontSize": 12
+    },
+    {
+     "text": "powder",
+     "x": 138.0,
+     "y": 212,
+     "width": 36.0,
+     "fontSize": 12
+    },
+    {
+     "text": "crackers,",
+     "x": 214.0,
+     "y": 296,
+     "width": 54.0,
+     "fontSize": 12
+    },
+    {
+     "text": "tsp",
+     "x": 82.0,
+     "y": 230,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "Ingredients",
+     "x": 72,
+     "y": 140,
+     "width": 66.0,
+     "fontSize": 12
+    },
+    {
+     "text": "Vegan",
+     "x": 72,
+     "y": 72,
+     "width": 60.0,
+     "fontSize": 24
+    },
+    {
+     "text": "pot.",
+     "x": 478.0,
+     "y": 158,
+     "width": 24.0,
+     "fontSize": 12
+    },
+    {
+     "text": "garlic.",
+     "x": 446.0,
+     "y": 176,
+     "width": 42.0,
+     "fontSize": 12
+    },
+    {
+     "text": "and",
+     "x": 192.0,
+     "y": 296,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "5.",
+     "x": 330,
+     "y": 230,
+     "width": 12.0,
+     "fontSize": 12
+    },
+    {
+     "text": "squeeze",
+     "x": 492.0,
+     "y": 296,
+     "width": 42.0,
+     "fontSize": 12
+    },
+    {
+     "text": "4.",
+     "x": 330,
+     "y": 212,
+     "width": 12.0,
+     "fontSize": 12
+    },
+    {
+     "text": "hot",
+     "x": 104.0,
+     "y": 230,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "a",
+     "x": 434.0,
+     "y": 158,
+     "width": 6.0,
+     "fontSize": 12
+    },
+    {
+     "text": "the",
+     "x": 390.0,
+     "y": 230,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "1",
+     "x": 72,
+     "y": 158,
+     "width": 6.0,
+     "fontSize": 12
+    },
+    {
+     "text": "cornbread",
+     "x": 134.0,
+     "y": 296,
+     "width": 54.0,
+     "fontSize": 12
+    },
+    {
+     "text": "for",
+     "x": 386.0,
+     "y": 248,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "1",
+     "x": 72,
+     "y": 176,
+     "width": 6.0,
+     "fontSize": 12
+    },
+    {
+     "text": "cloves",
+     "x": 82.0,
+     "y": 194,
+     "width": 36.0,
+     "fontSize": 12
+    },
+    {
+     "text": "time:",
+     "x": 162.0,
+     "y": 100,
+     "width": 30.0,
+     "fontSize": 12
+    },
+    {
+     "text": "a",
+     "x": 482.0,
+     "y": 296,
+     "width": 6.0,
+     "fontSize": 12
+    },
+    {
+     "text": "1.",
+     "x": 330,
+     "y": 158,
+     "width": 12.0,
+     "fontSize": 12
+    },
+    {
+     "text": "you",
+     "x": 392.0,
+     "y": 296,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "large",
+     "x": 82.0,
+     "y": 176,
+     "width": 30.0,
+     "fontSize": 12
+    },
+    {
+     "text": "and",
+     "x": 460.0,
+     "y": 296,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "chili",
+     "x": 104.0,
+     "y": 212,
+     "width": 30.0,
+     "fontSize": 12
+    },
+    {
+     "text": "Simmer",
+     "x": 346.0,
+     "y": 248,
+     "width": 36.0,
+     "fontSize": 12
+    },
+    {
+     "text": "with",
+     "x": 106.0,
+     "y": 296,
+     "width": 24.0,
+     "fontSize": 12
+    },
+    {
+     "text": "lime",
+     "x": 554.0,
+     "y": 296,
+     "width": 24.0,
+     "fontSize": 12
+    },
+    {
+     "text": "oil",
+     "x": 144.0,
+     "y": 158,
+     "width": 18.0,
+     "fontSize": 12
+    },
+    {
+     "text": "toppings",
+     "x": 340.0,
+     "y": 296,
+     "width": 48.0,
+     "fontSize": 12
+    },
+    {
+     "text": "50",
+     "x": 196.0,
+     "y": 100,
+     "width": 12.0,
+     "fontSize": 12
+    }
+   ]
+  }
+ ]
+}

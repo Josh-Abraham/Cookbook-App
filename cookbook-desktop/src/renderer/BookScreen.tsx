@@ -12,8 +12,8 @@ import type { RecipeFlow } from './addRecipe/useRecipeFlow'
 import { ContentsList } from './contents/ContentsList'
 import { contentsSpread } from './contents/contentsSpread'
 import { useSearch } from './contents/useSearch'
-import { pendingRecipeSpread, recipeSpread } from './recipePage/recipeSpread'
-import { useRecipeView } from './recipePage/useRecipeView'
+import type { EditDraft } from './recipePage/recipeDraft'
+import { editableSpread, pendingRecipeSpread } from './recipePage/recipeSpread'
 import { newSectionSpread } from './sections/newSectionSpread'
 import { changeSectionPicture, createSection, removeSection } from './sections/sectionActions'
 import { colorHex, firstFreeSwatch, tabLabel } from './sections/sectionLook'
@@ -28,16 +28,16 @@ interface BookScreenProps {
   readonly page: BookPage
   readonly onNavigate: (page: BookPage) => void
   readonly recipeFlow: RecipeFlow
+  /** The open saved recipe as a draft, or null while it loads. */
+  readonly untouched: EditDraft | null
   readonly onChanged: () => Promise<void>
   readonly onError: (text: string | null) => void
 }
 
-export function BookScreen({ categories, recipes, page, onNavigate, recipeFlow, onChanged, onError }: BookScreenProps) {
+export function BookScreen({ categories, recipes, page, onNavigate, recipeFlow, untouched, onChanged, onError }: BookScreenProps) {
   const book = useMemo(() => numberPages(categories, recipes), [categories, recipes])
   const search = useSearch(onError)
   const sectionDraft = useNewSectionDraft()
-  const openRecipeId = page.kind === 'recipe' ? page.recipeId : null
-  const openRecipe = useRecipeView(openRecipeId, onError)
 
   const openContents = () => onNavigate({ kind: 'contents' })
   const openSection = (categoryId: CategoryId) => onNavigate({ kind: 'section', categoryId })
@@ -83,16 +83,16 @@ export function BookScreen({ categories, recipes, page, onNavigate, recipeFlow, 
     const entry = book.recipesInOrder[index]
     if (entry === undefined) return contents
     const categoryName = categories.find((category) => category.id === entry.recipe.categoryId)?.name ?? ''
-    if (openRecipe === null) return pendingRecipeSpread(categoryName, entry.page)
+    if (untouched === null) return pendingRecipeSpread(categoryName, entry.page)
     const before = book.recipesInOrder[index - 1]
     const after = book.recipesInOrder[index + 1]
-    return recipeSpread({
-      recipe: openRecipe,
-      categoryName,
+    const change = recipeFlow.beginEdit(recipeId, untouched, page)
+    return editableSpread({
+      editing: { draft: untouched, categories, tried: false, onChange: change, onChoosePicture: () => recipeFlow.choosePicture(change) },
+      notice: null,
       page: entry.page,
       previous: before === undefined ? null : { label: before.recipe.title, onClick: () => openRecipePage(before.recipe.id) },
       next: after === undefined ? null : { label: after.recipe.title, onClick: () => openRecipePage(after.recipe.id) },
-      onAddNote: () => recipeFlow.addNote(recipeId, page),
     })
   }
 

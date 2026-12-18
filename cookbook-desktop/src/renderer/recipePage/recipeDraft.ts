@@ -28,9 +28,6 @@ export interface EditDraft {
 /** Applies one change to the draft being edited. */
 export type DraftChange = (update: (draft: EditDraft) => EditDraft) => void
 
-/** Which field the editing spread puts the cursor in when it opens: none, or the notes box ("+ Add a note"). */
-export type EditFocus = 'none' | 'notes'
-
 const NEW_RECIPE_LAYOUT: RecipeLayout = 'sidebar'
 
 export function newRow(text: string): TextRow {

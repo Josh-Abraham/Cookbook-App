@@ -7,8 +7,8 @@ import { describeError } from '../shared/describeError'
 import { createInputOf, updateInputOf } from './draftSave'
 import { readRecipe } from './importReading'
 import type { ReadingSource } from './importReading'
-import { blankDraft, draftChanged, draftOfImport, draftOfRecipe, titleMissing } from '../recipePage/recipeDraft'
-import type { EditDraft, EditFocus } from '../recipePage/recipeDraft'
+import { blankDraft, draftChanged, draftOfImport, titleMissing } from '../recipePage/recipeDraft'
+import type { DraftChange, EditDraft } from '../recipePage/recipeDraft'
 
 interface FlowOrigin {
   readonly origin: BookPage
@@ -27,7 +27,6 @@ export type Flow =
       readonly notice: string | null
       /** Set once "Save" was tried, so a missing name can be explained. */
       readonly tried: boolean
-      readonly focus: EditFocus
     })
 
 export interface RecipeFlow {
@@ -41,12 +40,12 @@ export interface RecipeFlow {
   readonly showChoices: () => void
   readonly importFrom: (source: ReadingSource) => void
   readonly startBlank: () => void
-  readonly changeDraft: (update: (draft: EditDraft) => EditDraft) => void
-  readonly choosePicture: () => void
+  readonly changeDraft: DraftChange
+  /** Asks for a picture, then applies it through `change`. */
+  readonly choosePicture: (change: DraftChange) => void
   readonly save: () => void
-  readonly editRecipe: (id: RecipeId, origin: BookPage) => void
-  /** Opens the recipe for editing with the cursor in its notes box. */
-  readonly addNote: (id: RecipeId, origin: BookPage) => void
+  /** The change function for a saved recipe's untouched page: its first call starts editing with `initial` as the starting draft and the change applied. */
+  readonly beginEdit: (id: RecipeId, initial: EditDraft, origin: BookPage) => DraftChange
   /** True when nothing would be lost by leaving the editing spread; otherwise asks the person, and is true only if they agree. */
   readonly confirmLeave: () => boolean
   readonly removeRecipe: (recipe: RecipeSummaryView) => void
@@ -107,7 +106,7 @@ export function useRecipeFlow({ categories, onNavigate, onChanged, onError }: Re
       if (mine !== ticket.current) return
       if (end.kind === 'imported') {
         const draft = draftOfImport(end.draft, categoryId)
-        setFlow({ step: 'edit', origin, recipeId: null, draft, initial: draft, notice: end.notice, tried: false, focus: 'none' })
+        setFlow({ step: 'edit', origin, recipeId: null, draft, initial: draft, notice: end.notice, tried: false })
         return
       }
       if (end.kind === 'failed') onError(end.text)
@@ -118,20 +117,33 @@ export function useRecipeFlow({ categories, onNavigate, onChanged, onError }: Re
   const startBlank = (): void => {
     if (flow?.step !== 'choose') return
     const draft = blankDraft(flow.categoryId)
-    setFlow({ step: 'edit', origin: flow.origin, recipeId: null, draft, initial: draft, notice: null, tried: false, focus: 'none' })
+    setFlow({ step: 'edit', origin: flow.origin, recipeId: null, draft, initial: draft, notice: null, tried: false })
   }
 
   const showStep = (from: 'choose' | 'bookmark', step: 'choose' | 'bookmark'): void => {
     if (flow?.step === from) setFlow({ ...flow, step })
   }
 
-  const changeDraft = (update: (draft: EditDraft) => EditDraft): void => {
+  const changeDraft: DraftChange = (update) => {
     setFlow((current) => (current?.step === 'edit' ? { ...current, draft: update(current.draft) } : current))
   }
 
-  const pickPicture = async (): Promise<void> => {
+  const beginEdit =
+    (recipeId: RecipeId, initial: EditDraft, origin: BookPage): DraftChange =>
+    (update) => {
+      onError(null)
+      setSavedTo(null)
+      setFlow((current) =>
+        current?.step === 'edit'
+          ? { ...current, draft: update(current.draft) }
+          : { step: 'edit', origin, recipeId, draft: update(initial), initial, notice: null, tried: false },
+      )
+      onNavigate({ kind: 'editRecipe', recipeId })
+    }
+
+  const pickPicture = async (change: DraftChange): Promise<void> => {
     const picture = await choosePicture(onError)
-    if (picture !== null) changeDraft((draft) => ({ ...draft, picture: { kind: 'staged', ...picture } }))
+    if (picture !== null) change((draft) => ({ ...draft, picture: { kind: 'staged', ...picture } }))
   }
 
   const save = async (): Promise<void> => {
@@ -158,19 +170,6 @@ export function useRecipeFlow({ categories, onNavigate, onChanged, onError }: Re
     } finally {
       saving.current = false
     }
-  }
-
-  const openForRecipe = async (id: RecipeId, origin: BookPage, focus: EditFocus): Promise<void> => {
-    const mine = ++ticket.current
-    onError(null)
-    const result = await window.api.recipes.get(id)
-    if (mine !== ticket.current) return
-    if (!result.ok) {
-      onError(describeError(result.error))
-      return
-    }
-    const draft = draftOfRecipe(result.value)
-    open({ step: 'edit', origin, recipeId: id, draft, initial: draft, notice: null, tried: false, focus }, { kind: 'editRecipe', recipeId: id })
   }
 
   const confirmLeave = (): boolean => {
@@ -203,10 +202,9 @@ export function useRecipeFlow({ categories, onNavigate, onChanged, onError }: Re
     importFrom,
     startBlank,
     changeDraft,
-    choosePicture: () => void pickPicture(),
+    choosePicture: (change) => void pickPicture(change),
     save: () => void save(),
-    editRecipe: (id, origin) => void openForRecipe(id, origin, 'none'),
-    addNote: (id, origin) => void openForRecipe(id, origin, 'notes'),
+    beginEdit,
     confirmLeave,
     removeRecipe: (recipe) => void removeRecipe(recipe),
   }

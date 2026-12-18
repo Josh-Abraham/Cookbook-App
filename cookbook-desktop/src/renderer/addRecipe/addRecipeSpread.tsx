@@ -3,7 +3,7 @@ import type { CategorySummaryView } from '../../ipc/contract'
 import type { Spread } from '../book/BookShell'
 import { bookmarkSpread } from './bookmarkSpread'
 import { chooseSpread } from './chooseSpread'
-import { editingSpread } from '../recipePage/recipeSpread'
+import { editableSpread } from '../recipePage/recipeSpread'
 import { readingSpread } from './readingSpread'
 import type { Flow, RecipeFlow } from './useRecipeFlow'
 
@@ -27,8 +27,8 @@ export function addRecipeSpread({ flow, actions, categories, contents, page }: A
     case 'reading':
       return readingSpread({ contents, source: flow.source })
     case 'edit':
-      return editingSpread({
-        editing: { draft: flow.draft, categories, tried: flow.tried, focus: flow.focus, onChange: actions.changeDraft, onChoosePicture: actions.choosePicture },
+      return editableSpread({
+        editing: { draft: flow.draft, categories, tried: flow.tried, onChange: actions.changeDraft, onChoosePicture: () => actions.choosePicture(actions.changeDraft) },
         notice: flow.notice,
         page,
       })

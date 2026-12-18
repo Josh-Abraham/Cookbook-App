@@ -15,14 +15,21 @@ function rejection(text: string): AppError {
 
 describe('parseClipboardPayload (criteria 11, 12)', () => {
   it('reads the bookmarklet payload into its block strings', () => {
-    const blocks = parseClipboardPayload(readImportFixture('clipboard-canadianliving.json'))
+    const { blocks } = parseClipboardPayload(readImportFixture('clipboard-canadianliving.json'))
     expect(blocks.length).toBeGreaterThan(0)
     expect(blocks.every((block) => typeof block === 'string')).toBe(true)
   })
 
   it('accepts an empty array and surrounding whitespace', () => {
-    expect(parseClipboardPayload('[]')).toEqual([])
-    expect(parseClipboardPayload(`\n ${JSON.stringify([recipeBlock()])} \n`)).toEqual([recipeBlock()])
+    expect(parseClipboardPayload('[]')).toEqual({ blocks: [], pageText: '' })
+    expect(parseClipboardPayload(`\n ${JSON.stringify([recipeBlock()])} \n`)).toEqual({ blocks: [recipeBlock()], pageText: '' })
+  })
+
+  it('reads the current payload, blocks and page text', () => {
+    expect(parseClipboardPayload(JSON.stringify({ blocks: [recipeBlock()], pageText: 'Servings\n6' }))).toEqual({
+      blocks: [recipeBlock()],
+      pageText: 'Servings\n6',
+    })
   })
 
   it.each([
@@ -30,7 +37,9 @@ describe('parseClipboardPayload (criteria 11, 12)', () => {
     ['whitespace', '  \n\t '],
     ['not JSON', 'hello world'],
     ['truncated JSON', '["abc'],
-    ['an object', '{"a":"b"}'],
+    ['an object of the wrong shape', '{"a":"b"}'],
+    ['an object without page text', '{"blocks":["a"]}'],
+    ['an object with non-string blocks', '{"blocks":[1],"pageText":""}'],
     ['a string', '"[]"'],
     ['null', 'null'],
     ['numbers in the array', '[1,2]'],
@@ -46,7 +55,7 @@ describe('parseClipboardPayload (criteria 11, 12)', () => {
   it('accepts a payload of exactly 2,000,000 characters and rejects one more', () => {
     const exact = JSON.stringify(['x'.repeat(2_000_000 - 4)])
     expect(exact).toHaveLength(2_000_000)
-    expect(parseClipboardPayload(exact)).toHaveLength(1)
+    expect(parseClipboardPayload(exact).blocks).toHaveLength(1)
     expect(rejection(JSON.stringify(['x'.repeat(2_000_000 - 3)])).code).toBe('IMPORT_CLIPBOARD_INVALID')
   })
 

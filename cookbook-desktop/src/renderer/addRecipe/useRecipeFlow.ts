@@ -8,7 +8,7 @@ import { createInputOf, updateInputOf } from './draftSave'
 import { readRecipe } from './importReading'
 import type { ReadingSource } from './importReading'
 import { blankDraft, draftChanged, draftOfImport, draftOfRecipe, titleMissing } from '../recipePage/recipeDraft'
-import type { EditDraft } from '../recipePage/recipeDraft'
+import type { EditDraft, EditFocus } from '../recipePage/recipeDraft'
 
 interface FlowOrigin {
   readonly origin: BookPage
@@ -27,6 +27,7 @@ export type Flow =
       readonly notice: string | null
       /** Set once "Save" was tried, so a missing name can be explained. */
       readonly tried: boolean
+      readonly focus: EditFocus
     })
 
 export interface RecipeFlow {
@@ -44,6 +45,8 @@ export interface RecipeFlow {
   readonly choosePicture: () => void
   readonly save: () => void
   readonly editRecipe: (id: RecipeId, origin: BookPage) => void
+  /** Opens the recipe for editing with the cursor in its notes box. */
+  readonly addNote: (id: RecipeId, origin: BookPage) => void
   /** True when nothing would be lost by leaving the editing spread; otherwise asks the person, and is true only if they agree. */
   readonly confirmLeave: () => boolean
   readonly removeRecipe: (recipe: RecipeSummaryView) => void
@@ -104,7 +107,7 @@ export function useRecipeFlow({ categories, onNavigate, onChanged, onError }: Re
       if (mine !== ticket.current) return
       if (end.kind === 'imported') {
         const draft = draftOfImport(end.draft, categoryId)
-        setFlow({ step: 'edit', origin, recipeId: null, draft, initial: draft, notice: end.notice, tried: false })
+        setFlow({ step: 'edit', origin, recipeId: null, draft, initial: draft, notice: end.notice, tried: false, focus: 'none' })
         return
       }
       if (end.kind === 'failed') onError(end.text)
@@ -115,7 +118,7 @@ export function useRecipeFlow({ categories, onNavigate, onChanged, onError }: Re
   const startBlank = (): void => {
     if (flow?.step !== 'choose') return
     const draft = blankDraft(flow.categoryId)
-    setFlow({ step: 'edit', origin: flow.origin, recipeId: null, draft, initial: draft, notice: null, tried: false })
+    setFlow({ step: 'edit', origin: flow.origin, recipeId: null, draft, initial: draft, notice: null, tried: false, focus: 'none' })
   }
 
   const showStep = (from: 'choose' | 'bookmark', step: 'choose' | 'bookmark'): void => {
@@ -157,7 +160,7 @@ export function useRecipeFlow({ categories, onNavigate, onChanged, onError }: Re
     }
   }
 
-  const openForRecipe = async (id: RecipeId, origin: BookPage): Promise<void> => {
+  const openForRecipe = async (id: RecipeId, origin: BookPage, focus: EditFocus): Promise<void> => {
     const mine = ++ticket.current
     onError(null)
     const result = await window.api.recipes.get(id)
@@ -167,7 +170,7 @@ export function useRecipeFlow({ categories, onNavigate, onChanged, onError }: Re
       return
     }
     const draft = draftOfRecipe(result.value)
-    open({ step: 'edit', origin, recipeId: id, draft, initial: draft, notice: null, tried: false }, { kind: 'editRecipe', recipeId: id })
+    open({ step: 'edit', origin, recipeId: id, draft, initial: draft, notice: null, tried: false, focus }, { kind: 'editRecipe', recipeId: id })
   }
 
   const confirmLeave = (): boolean => {
@@ -202,7 +205,8 @@ export function useRecipeFlow({ categories, onNavigate, onChanged, onError }: Re
     changeDraft,
     choosePicture: () => void pickPicture(),
     save: () => void save(),
-    editRecipe: (id, origin) => void openForRecipe(id, origin),
+    editRecipe: (id, origin) => void openForRecipe(id, origin, 'none'),
+    addNote: (id, origin) => void openForRecipe(id, origin, 'notes'),
     confirmLeave,
     removeRecipe: (recipe) => void removeRecipe(recipe),
   }

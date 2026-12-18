@@ -1,4 +1,6 @@
 import { withBlankRow, withoutRow, withRowMoved, withRowText } from './draftRows'
+import { GrowingLine } from './GrowingLine'
+import { RowMenu } from './RowMenu'
 import type { RowDirection, RowField } from './draftRows'
 import type { DraftChange, TextRow } from './recipeDraft'
 
@@ -16,49 +18,33 @@ interface RowActionsProps {
   readonly onChange: DraftChange
 }
 
-function RemoveIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  )
-}
-
-function ArrowIcon({ direction }: { readonly direction: RowDirection }) {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-      <path d={direction === 'up' ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />
-    </svg>
-  )
-}
-
-/** Move up, move down and remove, laid over the end of a row while it is hovered or focused. */
+/** Move up, move down and remove, in one menu at the end of a row, shown while the row is hovered or focused. */
 function RowActions({ rowKey, field, label, index, count, onChange }: RowActionsProps) {
-  const move = (direction: RowDirection) => onChange((draft) => withRowMoved(draft, field, rowKey, direction))
+  const move = (direction: RowDirection) => () => onChange((draft) => withRowMoved(draft, field, rowKey, direction))
   return (
-    <span className="row-controls">
-      <button type="button" aria-label={`Move ${label} ${index + 1} up`} disabled={index === 0} onClick={() => move('up')}>
-        <ArrowIcon direction="up" />
-      </button>
-      <button type="button" aria-label={`Move ${label} ${index + 1} down`} disabled={index === count - 1} onClick={() => move('down')}>
-        <ArrowIcon direction="down" />
-      </button>
-      <button type="button" aria-label={`Remove ${label} ${index + 1}`} onClick={() => onChange((draft) => withoutRow(draft, field, rowKey))}>
-        <RemoveIcon />
-      </button>
-    </span>
+    <RowMenu
+      rowName={`${capitalised(label)} ${index + 1}`}
+      items={[
+        { label: 'Move up', disabled: index === 0, onChoose: move('up') },
+        { label: 'Move down', disabled: index === count - 1, onChoose: move('down') },
+        { label: 'Remove', onChoose: () => onChange((draft) => withoutRow(draft, field, rowKey)) },
+      ]}
+    />
   )
+}
+
+function capitalised(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 export function IngredientRows({ rows, onChange }: RowsProps) {
   return rows.map((row, index) => (
     <div key={row.key} className="ingredient-row edit-row">
-      <input
-        className="edit-field"
-        aria-label={`Ingredient ${index + 1}`}
+      <GrowingLine
+        ariaLabel={`Ingredient ${index + 1}`}
         value={row.text}
         placeholder="2 cups flour"
-        onChange={(event) => onChange((draft) => withRowText(draft, 'ingredients', row.key, event.target.value))}
+        onChange={(text) => onChange((draft) => withRowText(draft, 'ingredients', row.key, text))}
       />
       <RowActions rowKey={row.key} field="ingredients" label="ingredient" index={index} count={rows.length} onChange={onChange} />
     </div>
@@ -70,8 +56,8 @@ export function StepRows({ rows, onChange }: RowsProps) {
     <div key={row.key} className="step-row edit-row">
       <span className="step-number">{index + 1}</span>
       <textarea
-        className="edit-field"
-        rows={2}
+        className="edit-field grow"
+        rows={1}
         aria-label={`Step ${index + 1}`}
         value={row.text}
         onChange={(event) => onChange((draft) => withRowText(draft, 'instructions', row.key, event.target.value))}

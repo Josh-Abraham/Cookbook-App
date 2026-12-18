@@ -21,11 +21,17 @@ async function codeOf(work: Promise<unknown> | (() => unknown)): Promise<string>
 }
 
 describe('importRecipeFromClipboard', () => {
-  it('imports the Canadian Living payload with 16 ingredients and 9 instruction rows', async () => {
+  it('imports the Canadian Living payload with 16 ingredients and 7 instruction rows', async () => {
     const outcome = await importRecipeFromClipboard({ stages: timer(), picture: noPicture })(readImportFixture('clipboard-canadianliving.json'))
     expect(outcome.kind).toBe('complete')
     expect(outcome.draft.ingredients).toHaveLength(16)
-    expect(outcome.draft.instructions).toHaveLength(9)
+    expect(outcome.draft.instructions).toHaveLength(7)
+  })
+
+  it('imports the current payload with page text: time, servings and group prefixes', async () => {
+    const outcome = await importRecipeFromClipboard({ stages: timer(), picture: noPicture })(readImportFixture('clipboard-pumpkin-sections.json'))
+    expect(outcome).toMatchObject({ kind: 'complete', draft: { totalTime: '1 hr 10 min', yield: 'Serves 6' } })
+    expect(outcome.draft.instructions[2]).toMatch(/^Croutons: /)
   })
 
   it('returns a partial outcome rather than failing', async () => {

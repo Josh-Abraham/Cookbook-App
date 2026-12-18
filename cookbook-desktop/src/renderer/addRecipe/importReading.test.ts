@@ -18,9 +18,9 @@ afterEach(() => {
 const fail = (error: ApiError): Result<never> => ({ ok: false, error })
 
 describe('readRecipe', () => {
-  it('turns a pasted import into its draft with the paste notice', async () => {
+  it('turns a pasted import into its draft with no notice', async () => {
     stubApi({ importFromClipboard: async () => ({ ok: true, value: pasted }) })
-    expect(await readRecipe('paste')).toEqual({ kind: 'imported', draft, notice: 'Imported from copied text.' })
+    expect(await readRecipe('paste')).toEqual({ kind: 'imported', draft, notice: null })
   })
 
   it('turns a PDF import into its draft', async () => {

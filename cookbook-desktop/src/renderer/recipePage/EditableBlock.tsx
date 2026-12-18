@@ -1,9 +1,10 @@
 import type { CategorySummaryView } from '../../ipc/contract'
 import type { Block, NoteStyle } from './layouts'
 import { blockPlacement, NoteFrame, noteTextClass } from './RecipeBlock'
+import { GrowingLine } from './GrowingLine'
 import { AddRowButton, IngredientRows, StepRows } from './RowEditors'
 import { pictureUrl, titleMissing } from './recipeDraft'
-import type { DraftChange, EditDraft } from './recipeDraft'
+import type { DraftChange, EditDraft, EditFocus } from './recipeDraft'
 
 /** Everything an editable page needs to show and change a draft. */
 export interface EditingContext {
@@ -11,6 +12,7 @@ export interface EditingContext {
   readonly categories: readonly CategorySummaryView[]
   /** Set once a save was tried, so a missing name can be explained. */
   readonly tried: boolean
+  readonly focus: EditFocus
   readonly onChange: DraftChange
   readonly onChoosePicture: () => void
 }
@@ -76,6 +78,7 @@ function renderBody(block: Block, noteStyle: NoteStyle, editing: EditingContext)
             className={`edit-field ${noteTextClass(noteStyle)}`}
             rows={3}
             aria-label="Notes"
+            autoFocus={editing.focus === 'notes'}
             value={draft.notes}
             placeholder="Tips, where it came from, who loves it"
             onChange={(event) => onChange((current) => ({ ...current, notes: event.target.value }))}
@@ -117,15 +120,15 @@ function TitleFields({ editing, size, align, onDark }: TitleFieldsProps) {
           </option>
         ))}
       </select>
-      <input
-        className="edit-field edit-title"
+      <GrowingLine
+        className="edit-title"
         style={{ fontSize: size, textAlign: align }}
-        aria-label="Recipe name"
+        ariaLabel="Recipe name"
         value={draft.title}
         placeholder="Name this recipe"
-        aria-invalid={showHint}
-        aria-describedby={showHint ? TITLE_HINT_ID : undefined}
-        onChange={(event) => onChange((current) => ({ ...current, title: event.target.value }))}
+        invalid={showHint}
+        describedBy={showHint ? TITLE_HINT_ID : undefined}
+        onChange={(title) => onChange((current) => ({ ...current, title }))}
       />
       {showHint ? (
         <p id={TITLE_HINT_ID} className="field-error">
@@ -133,8 +136,8 @@ function TitleFields({ editing, size, align, onDark }: TitleFieldsProps) {
         </p>
       ) : null}
       <div className="edit-meta" style={{ justifyContent: align === 'center' ? 'center' : 'flex-start' }}>
-        <input className="edit-field" aria-label="Total time" value={draft.totalTime} placeholder="45 min" onChange={(event) => onChange((current) => ({ ...current, totalTime: event.target.value }))} />
-        <input className="edit-field" aria-label="Makes" value={draft.yield} placeholder="24 cookies" onChange={(event) => onChange((current) => ({ ...current, yield: event.target.value }))} />
+        <input className="edit-field" aria-label="Total time" value={draft.totalTime} placeholder="Time" onChange={(event) => onChange((current) => ({ ...current, totalTime: event.target.value }))} />
+        <input className="edit-field" aria-label="Makes" value={draft.yield} placeholder="Servings" onChange={(event) => onChange((current) => ({ ...current, yield: event.target.value }))} />
       </div>
     </div>
   )

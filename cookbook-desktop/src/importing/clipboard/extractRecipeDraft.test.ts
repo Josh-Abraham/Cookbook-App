@@ -3,6 +3,7 @@ import { RECIPE_LIMITS, parseCreateRecipeInput } from '../../recipes/recipe'
 import type { ImportOutcome, RecipeDraft } from '../importOutcome'
 import { jsonLd, readImportFixture, recipeBlock, recipeBlocksOfHtml, recipeNode } from '../../testSupport/importSupport'
 import { extractRecipeDraft } from './extractRecipeDraft'
+import { parseClipboardPayload } from './parseClipboardPayload'
 
 function draftOf(outcome: ImportOutcome | null): RecipeDraft {
   if (outcome === null) throw new Error('expected an outcome')
@@ -127,7 +128,7 @@ describe('real pages (criterion 1)', () => {
     expect(draft.instructions).not.toContain('')
   })
 
-  it('the Canadian Living clipboard payload gives 16 ingredients and 9 instruction rows (amendment R)', () => {
+  it('the Canadian Living clipboard payload (old bare-array payload) gives 16 ingredients and 7 instruction rows with group names as prefixes', () => {
     const blocks: unknown = JSON.parse(readImportFixture('clipboard-canadianliving.json'))
     if (!Array.isArray(blocks) || !blocks.every((block): block is string => typeof block === 'string')) throw new Error('bad fixture')
     const outcome = extractRecipeDraft(blocks)
@@ -137,11 +138,10 @@ describe('real pages (criterion 1)', () => {
     expect(draft.yield).toBe('6 servings')
     expect(draft.ingredients).toHaveLength(16)
     expect(draft.ingredients[0]).toBe('1 lb unsmoked ham hock')
-    expect(draft.instructions).toHaveLength(9)
-    expect(draft.instructions[0]).toBe('General')
-    expect(draft.instructions[7]).toBe('Garlic Toasts')
-    expect(draft.instructions[6]).toContain('dice meat')
-    expect(draft.instructions[8]).toContain('cut baguette into 12 slices')
+    expect(draft.instructions).toHaveLength(7)
+    expect(draft.instructions[0]).toMatch(/^General: /)
+    expect(draft.instructions[5]).toContain('dice meat')
+    expect(draft.instructions[6]).toMatch(/^Garlic Toasts: .*cut baguette into 12 slices/)
     expect(draft.instructions[1]).not.toMatch(/<\/?[a-z]/i)
   })
 })
@@ -211,28 +211,95 @@ describe('sections (criterion 4, amendment R)', () => {
     itemListElement: steps.map((text) => ({ '@type': 'HowToStep', text })),
   })
 
-  it('adds no heading row for a single section', () => {
+  it('adds no prefix for a single section', () => {
     expect(completeDraft({ recipeInstructions: [section('Method', 'A.', 'B.')] }).instructions).toEqual(['A.', 'B.'])
   })
 
-  it('makes each section name a row before its steps when there are several, whatever the name', () => {
+  it('prefixes only the first step of each named group when there are several', () => {
     const draft = completeDraft({ recipeInstructions: [section('General', 'A.'), section('Garlic Toasts', 'B.', 'C.')] })
-    expect(draft.instructions).toEqual(['General', 'A.', 'Garlic Toasts', 'B.', 'C.'])
+    expect(draft.instructions).toEqual(['General: A.', 'Garlic Toasts: B.', 'C.'])
   })
 
-  it('skips the heading row of a nameless section but keeps its steps', () => {
+  it('leaves the steps of a nameless group unprefixed', () => {
     const draft = completeDraft({ recipeInstructions: [section('', 'A.'), section('Second', 'B.')] })
-    expect(draft.instructions).toEqual(['A.', 'Second', 'B.'])
+    expect(draft.instructions).toEqual(['A.', 'B.'])
+  })
+
+  it('drops a group with no steps, so it neither counts as a group nor becomes a row', () => {
+    const draft = completeDraft({ recipeInstructions: [section('Empty'), section('Soup', 'A.'), section('Croutons', 'B.')] })
+    expect(draft.instructions).toEqual(['Soup: A.', 'Croutons: B.'])
+    expect(completeDraft({ recipeInstructions: [section('Empty'), section('Soup', 'A.')] }).instructions).toEqual(['A.'])
+  })
+
+  it('leaves steps before the first group unprefixed', () => {
+    const draft = completeDraft({ recipeInstructions: ['Zero.', section('Soup', 'A.'), section('Croutons', 'B.')] })
+    expect(draft.instructions).toEqual(['Zero.', 'Soup: A.', 'Croutons: B.'])
+  })
+})
+
+describe('page text (criteria 3, 4)', () => {
+  it('takes the total time and servings from the page text when the JSON-LD has none, including label and value on separate lines', () => {
+    const draft = draftOf(extractRecipeDraft([recipeBlock()], 'Soup\nTotal Time\n1 hr 10 mins\nServings\n6\nIngredients'))
+    expect(draft.totalTime).toBe('1 hr 10 min')
+    expect(draft.yield).toBe('Serves 6')
+  })
+
+  it('takes label and value on one line from the page text', () => {
+    const draft = draftOf(extractRecipeDraft([recipeBlock()], 'Total Time: 45 mins\nServings: 4 servings'))
+    expect(draft.totalTime).toBe('45 min')
+    expect(draft.yield).toBe('4 servings')
+  })
+
+  it('lets a JSON-LD value win over the page text', () => {
+    const draft = draftOf(extractRecipeDraft([recipeBlock({ totalTime: 'PT30M', recipeYield: '2 servings' })], 'Total Time: 3 hrs\nServings: 12'))
+    expect(draft.totalTime).toBe('30 min')
+    expect(draft.yield).toBe('2 servings')
+  })
+
+  it('fills only the field the JSON-LD lacks', () => {
+    const draft = draftOf(extractRecipeDraft([recipeBlock({ totalTime: 'PT30M' })], 'Total Time: 3 hrs\nServings: 12'))
+    expect(draft.totalTime).toBe('30 min')
+    expect(draft.yield).toBe('Serves 12')
+  })
+
+  it('leaves them empty when neither the JSON-LD nor the page text states them', () => {
+    const draft = draftOf(extractRecipeDraft([recipeBlock()], 'Just some words\nand more words'))
+    expect([draft.totalTime, draft.yield]).toEqual(['', ''])
+  })
+})
+
+describe('the pumpkin soup capture stand-in (criteria 3, 5, 6, 8)', () => {
+  const { blocks, pageText } = parseClipboardPayload(readImportFixture('clipboard-pumpkin-sections.json'))
+
+  it('keeps all three groups, with the page time and servings and no stray spaces', () => {
+    const draft = draftOf(extractRecipeDraft(blocks, pageText))
+    expect(draft.title).toBe('Roasted Pumpkin Soup')
+    expect(draft.totalTime).toBe('1 hr 10 min')
+    expect(draft.yield).toBe('Serves 6')
+    expect(draft.ingredients).toContain('3 cloves garlic, smashed')
+    expect(draft.instructions).toEqual([
+      'Soup: Roast the pumpkin, garlic and onion with the oil until tender.',
+      'Simmer with broth, then blend until smooth.',
+      'Croutons: Fry the bread in oil until golden.',
+      'Fried Sage: Crisp the sage leaves in a little oil, then scatter over the bowls.',
+    ])
+  })
+
+  it('without page text, as from an older bookmarklet, still imports the rest', () => {
+    const draft = draftOf(extractRecipeDraft(blocks))
+    expect([draft.totalTime, draft.yield]).toEqual(['', ''])
+    expect(draft.instructions).toHaveLength(4)
   })
 })
 
 describe('yield (criterion 5)', () => {
   it.each([
     ['a string', '6 servings', '6 servings'],
-    ['a number', 4, '4'],
+    ['a number, as servings', 4, 'Serves 4'],
+    ['a bare number string, as servings', '12', 'Serves 12'],
     ['an array of strings', ['6 servings', '6'], '6 servings'],
     ['an array whose first entry is empty', ['', '   ', '8 slices'], '8 slices'],
-    ['an array that starts with a number', [4, '4 servings'], '4'],
+    ['an array that starts with a number', [4, '4 servings'], 'Serves 4'],
     ['an empty array', [], ''],
     ['null', null, ''],
     ['an object', { value: 4 }, ''],
@@ -275,7 +342,7 @@ describe('partial outcomes (criterion 6, amendment S)', () => {
     const outcome = extractRecipeDraft([jsonLd({ '@type': 'Recipe', totalTime: 'PT5M', recipeYield: '2' })])
     if (outcome?.kind !== 'partial') throw new Error('expected partial')
     expect([...outcome.missing].sort()).toEqual(['ingredients', 'instructions', 'title'])
-    expect(outcome.draft).toMatchObject({ totalTime: '5 min', yield: '2' })
+    expect(outcome.draft).toMatchObject({ totalTime: '5 min', yield: 'Serves 2' })
   })
 })
 

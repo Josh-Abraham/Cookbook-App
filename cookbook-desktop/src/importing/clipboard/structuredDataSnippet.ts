@@ -1,9 +1,10 @@
 export interface SnippetLimits {
   readonly maxBlockChars: number
   readonly maxPayloadChars: number
+  readonly maxPageTextChars: number
 }
 
-export const SNIPPET_LIMITS: SnippetLimits = { maxBlockChars: 1_000_000, maxPayloadChars: 2_000_000 }
+export const SNIPPET_LIMITS: SnippetLimits = { maxBlockChars: 1_000_000, maxPayloadChars: 2_000_000, maxPageTextChars: 100_000 }
 
 export interface PickedBlocks {
   readonly blocks: string[]
@@ -62,8 +63,10 @@ export function bookmarkletUrl(): string {
   return `javascript:${oneLine(`(function (pick, limits, messages) {
     var texts = Array.from(document.querySelectorAll('script[type="application/ld+json"]')).map(function (node) { return node.textContent || '' });
     var picked = pick(texts, limits);
-    var payload = JSON.stringify(picked.blocks);
     if (picked.blocks.length === 0) { alert(picked.tooLarge ? messages.tooLarge : messages.noRecipe); return; }
+    var pageText = ((document.body && document.body.innerText) || '').slice(0, limits.maxPageTextChars);
+    var payload = JSON.stringify({ blocks: picked.blocks, pageText: pageText });
+    if (payload.length > limits.maxPayloadChars) payload = JSON.stringify({ blocks: picked.blocks, pageText: '' });
     if (payload.length > limits.maxPayloadChars) { alert(messages.tooLarge); return; }
     Promise.resolve().then(function () { return navigator.clipboard.writeText(payload); }).then(
       function () { alert(messages.copied); },

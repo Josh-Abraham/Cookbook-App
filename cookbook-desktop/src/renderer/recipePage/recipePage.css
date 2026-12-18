@@ -32,3 +32,40 @@
 .flow p { margin: 0 0 6px; }
 .flow b { color: #28464e; }
 
+.edit-field { font: inherit; color: inherit; background: transparent; border: none; border-bottom: 1px solid #d8cbb4; border-radius: 0; padding: 1px 2px; margin: 0; width: 100%; box-sizing: border-box; resize: none; }
+.edit-field::placeholder { color: #a8957a; font-style: italic; }
+.edit-field:focus { outline: none; border-bottom-color: #28464e; background: rgba(40, 70, 78, 0.05); }
+.edit-field[aria-invalid='true'] { border-bottom-color: #c2410c; }
+.title-fields { display: flex; flex-direction: column; gap: 2px; }
+.edit-section { font: 600 12px var(--font-sans); letter-spacing: 0.16em; text-transform: uppercase; color: #785e3a; padding: 0 2px; }
+.edit-title { font-family: var(--font-display); font-weight: 600; line-height: 1.1; color: #3b2d20; }
+.edit-meta { display: flex; gap: 14px; font-style: italic; font-size: 16px; color: #785e3a; }
+.edit-meta .edit-field { width: 42%; }
+.title-fields.on-dark .edit-section, .title-fields.on-dark .edit-meta { color: #e9dcc0; }
+.title-fields.on-dark .edit-title { color: #ffffff; }
+.title-fields.on-dark .edit-field { border-bottom-color: rgba(255, 255, 255, 0.4); }
+.title-fields.on-dark .edit-field::placeholder { color: rgba(233, 220, 192, 0.7); }
+.title-fields.on-dark .edit-field:focus { border-bottom-color: #d9c49a; background: rgba(255, 255, 255, 0.08); }
+.title-fields.on-dark option { color: #2e241b; background: #ffffff; }
+.title-fields.on-dark .field-error { color: #ffb59a; }
+
+.edit-row { position: relative; }
+.edit-row .edit-field { border-bottom-color: transparent; }
+.edit-row .edit-field:hover { border-bottom-color: #d8cbb4; }
+.edit-row .edit-field:focus { border-bottom-color: #28464e; }
+.step-row .edit-field { flex: 1; min-width: 0; }
+.row-controls { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; opacity: 0; pointer-events: none; background: #fffefa; border-radius: 4px; box-shadow: 0 1px 4px rgba(60, 40, 20, 0.3); }
+.edit-row:hover .row-controls, .edit-row:focus-within .row-controls { opacity: 1; pointer-events: auto; }
+.row-controls button { width: 26px; height: 26px; padding: 0; border: none; background: transparent; color: #7a6a58; cursor: pointer; border-radius: 4px; display: flex; align-items: center; justify-content: center; }
+.row-controls button:hover:not(:disabled) { color: #2e241b; background: rgba(0, 0, 0, 0.06); }
+.row-controls button:disabled { opacity: 0.3; cursor: default; }
+
+.picture-tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
+.picture-tools button { font: 600 13px var(--font-sans); padding: 5px 10px; border: none; border-radius: 4px; background: rgba(255, 254, 250, 0.94); color: #28464e; cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
+.picture-tools button:hover { background: #ffffff; }
+
+.printed-notes .edit-field { font-style: italic; font-size: 17px; line-height: 1.45; color: #4f443b; }
+.note .edit-field { font: 500 22px/28px var(--font-hand); color: #2f3a56; border-bottom-color: transparent; }
+
+.import-notice { position: absolute; top: -8px; right: -6px; z-index: 3; width: 210px; box-sizing: border-box; background: #fff2b3; padding: 12px 16px; font: 500 20px/1.2 var(--font-hand); color: #4a3a00; box-shadow: 0 2px 6px rgba(60, 40, 20, 0.3); transform: rotate(2deg); }
+

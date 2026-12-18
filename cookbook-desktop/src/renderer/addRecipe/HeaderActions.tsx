@@ -1,5 +1,6 @@
 import type { RecipeSummaryView } from '../../ipc/contract'
 import type { BookPage } from '../book/bookPage'
+import { LayoutMenu } from './LayoutMenu'
 import type { RecipeFlow } from './useRecipeFlow'
 
 interface HeaderActionsProps {
@@ -12,7 +13,7 @@ interface HeaderActionsProps {
 
 const GHOST = 'btn ghost'
 
-/** The desk header's buttons: the steps of adding or editing while a recipe is open for it, else the recipe's own actions and "+ Add a recipe". */
+/** The desk header's buttons: Discard, Layout and Save while editing, none in the earlier steps of adding, else the recipe's own actions and "+ Add a recipe". */
 export function HeaderActions({ page, openRecipe, recipeFlow, onAddRecipe }: HeaderActionsProps) {
   const { flow, savedTo } = recipeFlow
   if (flow?.step === 'edit') {
@@ -21,20 +22,9 @@ export function HeaderActions({ page, openRecipe, recipeFlow, onAddRecipe }: Hea
         <button type="button" className={GHOST} onClick={recipeFlow.discard}>
           Discard
         </button>
-        <button type="button" className="btn" onClick={recipeFlow.toLayout}>
-          Next: page layout ›
-        </button>
-      </>
-    )
-  }
-  if (flow?.step === 'layout') {
-    return (
-      <>
-        <button type="button" className={GHOST} onClick={recipeFlow.backToEdit}>
-          ‹ Back to editing
-        </button>
+        <LayoutMenu layout={flow.draft.layout} onPick={(layout) => recipeFlow.changeDraft((draft) => ({ ...draft, layout }))} />
         <button type="button" className="btn" onClick={recipeFlow.save}>
-          Save to cookbook
+          Save
         </button>
       </>
     )
@@ -51,9 +41,6 @@ export function HeaderActions({ page, openRecipe, recipeFlow, onAddRecipe }: Hea
         <>
           <button type="button" className={GHOST} onClick={() => recipeFlow.editRecipe(openRecipe.id, page)}>
             Edit
-          </button>
-          <button type="button" className={GHOST} onClick={() => recipeFlow.changeLayout(openRecipe.id, page)}>
-            Change layout
           </button>
           <button type="button" className={GHOST} onClick={() => recipeFlow.removeRecipe(openRecipe)}>
             Delete

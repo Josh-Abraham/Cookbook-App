@@ -7,8 +7,8 @@ import { describeError } from '../shared/describeError'
 import { createInputOf, updateInputOf } from './draftSave'
 import { readRecipe } from './importReading'
 import type { ReadingSource } from './importReading'
-import { blankDraft, draftOfImport, draftOfRecipe, titleMissing } from './recipeDraft'
-import type { EditDraft } from './recipeDraft'
+import { blankDraft, draftChanged, draftOfImport, draftOfRecipe, titleMissing } from '../recipePage/recipeDraft'
+import type { EditDraft } from '../recipePage/recipeDraft'
 
 interface FlowOrigin {
   readonly origin: BookPage
@@ -19,11 +19,13 @@ export type Flow =
   | (FlowOrigin & { readonly step: 'choose' | 'bookmark'; readonly categoryId: CategoryId })
   | (FlowOrigin & { readonly step: 'reading'; readonly categoryId: CategoryId; readonly source: ReadingSource })
   | (FlowOrigin & {
-      readonly step: 'edit' | 'layout'
+      readonly step: 'edit'
       readonly recipeId: RecipeId | null
       readonly draft: EditDraft
+      /** The draft as the flow opened with it, to tell whether leaving would lose changes. */
+      readonly initial: EditDraft
       readonly notice: string | null
-      /** Set once "Next" was tried, so a missing name can be explained. */
+      /** Set once "Save" was tried, so a missing name can be explained. */
       readonly tried: boolean
     })
 
@@ -40,11 +42,10 @@ export interface RecipeFlow {
   readonly startBlank: () => void
   readonly changeDraft: (update: (draft: EditDraft) => EditDraft) => void
   readonly choosePicture: () => void
-  readonly toLayout: () => void
-  readonly backToEdit: () => void
   readonly save: () => void
   readonly editRecipe: (id: RecipeId, origin: BookPage) => void
-  readonly changeLayout: (id: RecipeId, origin: BookPage) => void
+  /** True when nothing would be lost by leaving the editing spread; otherwise asks the person, and is true only if they agree. */
+  readonly confirmLeave: () => boolean
   readonly removeRecipe: (recipe: RecipeSummaryView) => void
 }
 
@@ -57,7 +58,7 @@ interface RecipeFlowOptions {
 
 const NO_SECTIONS_TEXT = 'Add a section first, then add the recipe to it.'
 
-/** The add, edit, layout and delete flow for recipes, kept above the pages so the header and both pages share it. */
+/** The add, edit and delete flow for recipes, kept above the pages so the header and both pages share it. */
 export function useRecipeFlow({ categories, onNavigate, onChanged, onError }: RecipeFlowOptions): RecipeFlow {
   const [flow, setFlow] = useState<Flow | null>(null)
   const [savedTo, setSavedTo] = useState<string | null>(null)
@@ -102,7 +103,8 @@ export function useRecipeFlow({ categories, onNavigate, onChanged, onError }: Re
     void readRecipe(source).then((end) => {
       if (mine !== ticket.current) return
       if (end.kind === 'imported') {
-        setFlow({ step: 'edit', origin, recipeId: null, draft: draftOfImport(end.draft, categoryId), notice: end.notice, tried: false })
+        const draft = draftOfImport(end.draft, categoryId)
+        setFlow({ step: 'edit', origin, recipeId: null, draft, initial: draft, notice: end.notice, tried: false })
         return
       }
       if (end.kind === 'failed') onError(end.text)
@@ -112,7 +114,8 @@ export function useRecipeFlow({ categories, onNavigate, onChanged, onError }: Re
 
   const startBlank = (): void => {
     if (flow?.step !== 'choose') return
-    setFlow({ step: 'edit', origin: flow.origin, recipeId: null, draft: blankDraft(flow.categoryId), notice: null, tried: false })
+    const draft = blankDraft(flow.categoryId)
+    setFlow({ step: 'edit', origin: flow.origin, recipeId: null, draft, initial: draft, notice: null, tried: false })
   }
 
   const showStep = (from: 'choose' | 'bookmark', step: 'choose' | 'bookmark'): void => {
@@ -120,7 +123,7 @@ export function useRecipeFlow({ categories, onNavigate, onChanged, onError }: Re
   }
 
   const changeDraft = (update: (draft: EditDraft) => EditDraft): void => {
-    setFlow((current) => (current?.step === 'edit' || current?.step === 'layout' ? { ...current, draft: update(current.draft) } : current))
+    setFlow((current) => (current?.step === 'edit' ? { ...current, draft: update(current.draft) } : current))
   }
 
   const pickPicture = async (): Promise<void> => {
@@ -128,18 +131,14 @@ export function useRecipeFlow({ categories, onNavigate, onChanged, onError }: Re
     if (picture !== null) changeDraft((draft) => ({ ...draft, picture: { kind: 'staged', ...picture } }))
   }
 
-  const toLayout = (): void => {
-    if (flow?.step !== 'edit') return
-    setFlow(titleMissing(flow.draft) ? { ...flow, tried: true } : { ...flow, step: 'layout' })
-  }
-
-  const backToEdit = (): void => {
-    if (flow?.step === 'layout') setFlow({ ...flow, step: 'edit' })
-  }
-
   const save = async (): Promise<void> => {
-    if (flow?.step !== 'layout' || saving.current) return
+    if (flow?.step !== 'edit' || saving.current) return
+    if (titleMissing(flow.draft)) {
+      setFlow({ ...flow, tried: true })
+      return
+    }
     const { draft, recipeId } = flow
+    const mine = ticket.current
     saving.current = true
     try {
       const result = recipeId === null ? await window.api.recipes.create(createInputOf(draft)) : await window.api.recipes.update(recipeId, updateInputOf(draft))
@@ -147,8 +146,9 @@ export function useRecipeFlow({ categories, onNavigate, onChanged, onError }: Re
         onError(describeError(result.error))
         return
       }
-      onError(null)
       await onChanged()
+      if (mine !== ticket.current) return
+      onError(null)
       close()
       setSavedTo(categories?.find((category) => category.id === draft.categoryId)?.name ?? '')
       onNavigate({ kind: 'recipe', recipeId: result.value.id })
@@ -157,14 +157,22 @@ export function useRecipeFlow({ categories, onNavigate, onChanged, onError }: Re
     }
   }
 
-  const openForRecipe = async (id: RecipeId, origin: BookPage, step: 'edit' | 'layout'): Promise<void> => {
+  const openForRecipe = async (id: RecipeId, origin: BookPage): Promise<void> => {
+    const mine = ++ticket.current
     onError(null)
     const result = await window.api.recipes.get(id)
+    if (mine !== ticket.current) return
     if (!result.ok) {
       onError(describeError(result.error))
       return
     }
-    open({ step, origin, recipeId: id, draft: draftOfRecipe(result.value), notice: null, tried: false }, { kind: 'editRecipe', recipeId: id })
+    const draft = draftOfRecipe(result.value)
+    open({ step: 'edit', origin, recipeId: id, draft, initial: draft, notice: null, tried: false }, { kind: 'editRecipe', recipeId: id })
+  }
+
+  const confirmLeave = (): boolean => {
+    if (flow?.step !== 'edit' || !draftChanged(flow.initial, flow.draft)) return true
+    return window.confirm(`Discard your changes to ${flow.draft.title.trim() || 'this recipe'}?`)
   }
 
   const removeRecipe = async (recipe: RecipeSummaryView): Promise<void> => {
@@ -193,11 +201,9 @@ export function useRecipeFlow({ categories, onNavigate, onChanged, onError }: Re
     startBlank,
     changeDraft,
     choosePicture: () => void pickPicture(),
-    toLayout,
-    backToEdit,
     save: () => void save(),
-    editRecipe: (id, origin) => void openForRecipe(id, origin, 'edit'),
-    changeLayout: (id, origin) => void openForRecipe(id, origin, 'layout'),
+    editRecipe: (id, origin) => void openForRecipe(id, origin),
+    confirmLeave,
     removeRecipe: (recipe) => void removeRecipe(recipe),
   }
 }

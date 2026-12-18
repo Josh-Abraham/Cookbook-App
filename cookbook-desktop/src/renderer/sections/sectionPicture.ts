@@ -1,6 +1,7 @@
 import breakfasts from '../assets/sections/breakfasts.jpg'
 import cocktails from '../assets/sections/cocktails.jpg'
 import desserts from '../assets/sections/desserts.jpg'
+import holiday from '../assets/sections/holiday.jpg'
 import mains from '../assets/sections/mains.jpg'
 import sides from '../assets/sections/sides.jpg'
 import soups from '../assets/sections/soups.jpg'
@@ -16,6 +17,7 @@ const BUNDLED_PICTURES: Readonly<Record<string, string>> = {
   Sides: sides,
   Mains: mains,
   'Desserts & Baked Goods': desserts,
+  'Holiday Bakes': holiday,
   Cocktails: cocktails,
 }
 

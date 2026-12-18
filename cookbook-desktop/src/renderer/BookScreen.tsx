@@ -15,8 +15,9 @@ import { useSearch } from './contents/useSearch'
 import { pendingRecipeSpread, recipeSpread } from './recipePage/recipeSpread'
 import { useRecipeView } from './recipePage/useRecipeView'
 import { newSectionSpread } from './sections/newSectionSpread'
-import { changeSectionPicture, createSection } from './sections/sectionActions'
+import { changeSectionPicture, createSection, removeSection } from './sections/sectionActions'
 import { colorHex, firstFreeSwatch, tabLabel } from './sections/sectionLook'
+import { sectionRemoval } from './sections/sectionRemoval'
 import { sectionSpread } from './sections/sectionSpread'
 import { useNewSectionDraft } from './sections/useNewSectionDraft'
 import { choosePicture } from './shared/choosePicture'
@@ -49,6 +50,13 @@ export function BookScreen({ categories, recipes, page, onNavigate, recipeFlow, 
 
   const changePicture = async (categoryId: CategoryId): Promise<void> => {
     if (await changeSectionPicture(categoryId, onError)) await onChanged()
+  }
+
+  const removeAndClose = async (categoryId: CategoryId): Promise<void> => {
+    if (!(await removeSection(categoryId, onError))) return
+    onError(null)
+    openContents()
+    await onChanged()
   }
 
   const chooseDraftPicture = async (): Promise<void> => {
@@ -116,6 +124,11 @@ export function BookScreen({ categories, recipes, page, onNavigate, recipeFlow, 
           onOpenRecipe: openRecipePage,
           onAddRecipe: () => recipeFlow.start(page, section.category.id),
           onChangePicture: () => void changePicture(section.category.id),
+          removal: sectionRemoval({
+            sectionCount: categories.length,
+            recipeCount: section.recipes.length,
+            onRemove: () => void removeAndClose(section.category.id),
+          }),
         })
       }
       case 'recipe':

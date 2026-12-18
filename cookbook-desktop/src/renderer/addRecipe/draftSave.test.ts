@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { parseImageId } from '../../images'
 import { parseCategoryId } from '../../recipes'
 import { createInputOf, updateInputOf } from './draftSave'
-import { blankDraft, newRow } from './recipeDraft'
-import type { EditDraft } from './recipeDraft'
+import { blankDraft, newRow } from '../recipePage/recipeDraft'
+import type { EditDraft } from '../recipePage/recipeDraft'
 
 const token = parseImageId('22222222-2222-4222-8222-222222222222')
 

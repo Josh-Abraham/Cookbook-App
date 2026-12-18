@@ -3,7 +3,8 @@ import { parseImageId } from '../../images'
 import { parseCategoryId, parseRecipeId } from '../../recipes'
 import type { RecipeView } from '../../ipc/contract'
 import type { RecipeDraft } from '../../importing'
-import { blankDraft, draftOfImport, draftOfRecipe, titleMissing } from './recipeDraft'
+import { withBlankRow, withoutRow, withRowMoved, withRowText } from './draftRows'
+import { blankDraft, draftChanged, draftOfImport, draftOfRecipe, titleMissing } from './recipeDraft'
 import type { EditDraft } from './recipeDraft'
 
 const section = parseCategoryId(3)
@@ -89,5 +90,51 @@ describe('titleMissing', () => {
 
   it('is false for a real name', () => {
     expect(titleMissing({ ...blankDraft(section), title: ' Soup ' })).toBe(false)
+  })
+})
+
+describe('draftChanged', () => {
+  const initial = draftOfRecipe(stored)
+  const ingredientKey = initial.ingredients[0]?.key ?? ''
+
+  it('is false for the untouched draft and for a copy of it', () => {
+    expect(draftChanged(initial, initial)).toBe(false)
+    expect(draftChanged(initial, { ...initial })).toBe(false)
+  })
+
+  it.each<[string, (draft: EditDraft) => EditDraft]>([
+    ['title', (draft) => ({ ...draft, title: 'Stew!' })],
+    ['section', (draft) => ({ ...draft, categoryId: section })],
+    ['layout', (draft) => ({ ...draft, layout: 'sidebar' })],
+    ['total time', (draft) => ({ ...draft, totalTime: '3 h' })],
+    ['yield', (draft) => ({ ...draft, yield: '8' })],
+    ['notes', (draft) => ({ ...draft, notes: 'x' })],
+    ['ingredient text', (draft) => withRowText(draft, 'ingredients', ingredientKey, 'beef!')],
+    ['instruction text', (draft) => withRowText(draft, 'instructions', draft.instructions[0]?.key ?? '', 'boil')],
+    ['row order', (draft) => withRowMoved(draft, 'ingredients', ingredientKey, 'down')],
+    ['removed row', (draft) => withoutRow(draft, 'instructions', draft.instructions[0]?.key ?? '')],
+    ['added blank row', (draft) => withBlankRow(draft, 'ingredients')],
+    ['picture removed', (draft) => ({ ...draft, picture: { kind: 'none' } })],
+    ['picture replaced by another address', (draft) => ({ ...draft, picture: { kind: 'keep', imageUrl: 'cookbook-image://other' } })],
+    ['picture staged', (draft) => ({ ...draft, picture: { kind: 'staged', token, imageUrl: 'cookbook-image://stew' } })],
+  ])('is true when the %s changes', (_name, change) => {
+    expect(draftChanged(initial, change(initial))).toBe(true)
+  })
+
+  it('is false when typing is undone back to the original', () => {
+    const typed = withRowText(initial, 'ingredients', ingredientKey, 'beefy')
+    const undone = withRowText(typed, 'ingredients', ingredientKey, 'beef')
+    expect(draftChanged(initial, undone)).toBe(false)
+  })
+
+  it('is false when a row is moved down and back up', () => {
+    const there = withRowMoved(initial, 'ingredients', ingredientKey, 'down')
+    expect(draftChanged(initial, withRowMoved(there, 'ingredients', ingredientKey, 'up'))).toBe(false)
+  })
+
+  it('is true when a picture is swapped for another with the same address', () => {
+    const staged = draftOfImport({ ...imported, image: { token, imageUrl: 'staged://x' } }, section)
+    const swapped = { ...staged, picture: { kind: 'staged' as const, token: parseImageId('22222222-2222-4222-8222-222222222222'), imageUrl: 'staged://x' } }
+    expect(draftChanged(staged, swapped)).toBe(true)
   })
 })

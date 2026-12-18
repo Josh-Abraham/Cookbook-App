@@ -3,8 +3,11 @@ import type { RecipeId } from '../../recipes'
 import type { RecipeView } from '../../ipc/contract'
 import { describeError } from '../shared/describeError'
 
-/** The full recipe for a spread, or null while it loads or when no recipe is open. */
-export function useRecipeView(id: RecipeId | null, onError: (text: string) => void): RecipeView | null {
+/**
+ * The full recipe for a spread, or null while it first loads or when no recipe is open.
+ * A new `loadCount` fetches it again; the recipe already shown stays up until the fresh copy arrives.
+ */
+export function useRecipeView(id: RecipeId | null, loadCount: number, onError: (text: string) => void): RecipeView | null {
   const [recipe, setRecipe] = useState<RecipeView | null>(null)
 
   useEffect(() => {
@@ -17,9 +20,8 @@ export function useRecipeView(id: RecipeId | null, onError: (text: string) => vo
     })
     return () => {
       current = false
-      setRecipe(null)
     }
-  }, [id, onError])
+  }, [id, loadCount, onError])
 
   return recipe !== null && recipe.id === id ? recipe : null
 }

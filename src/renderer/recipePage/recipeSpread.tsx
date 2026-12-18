@@ -1,23 +1,10 @@
 import type { ReactNode } from 'react'
-import type { RecipeView } from '../../ipc/contract'
 import type { FooterLink, Spread } from '../book/BookShell'
-import { recipeMeta } from '../shared/recipeMeta'
 import { EditableBlock } from './EditableBlock'
 import type { EditingContext } from './EditableBlock'
 import { LAYOUTS } from './layouts'
 import type { Block } from './layouts'
-import { RecipeBlock } from './RecipeBlock'
-import type { BlockContent } from './RecipeBlock'
 import './recipePage.css'
-
-interface RecipeSpreadProps {
-  readonly recipe: RecipeView
-  readonly categoryName: string
-  readonly page: number
-  readonly previous: FooterLink | null
-  readonly next: FooterLink | null
-  readonly onAddNote: () => void
-}
 
 /** The pages shown while a recipe is still being fetched. */
 export function pendingRecipeSpread(categoryName: string, page: number): Spread {
@@ -37,33 +24,21 @@ function pageOf(blocks: readonly Block[], renderBlock: (block: Block, index: num
   )
 }
 
-/** A recipe's two pages, laid out by the recipe's saved layout. */
-export function recipeSpread({ recipe, categoryName, page, previous, next, onAddNote }: RecipeSpreadProps): Spread {
-  const layout = LAYOUTS[recipe.layout]
-  const content: BlockContent = {
-    title: recipe.title,
-    meta: recipeMeta(recipe),
-    ingredients: recipe.ingredients,
-    steps: recipe.instructions,
-    notes: recipe.notes.trim(),
-    imageUrl: recipe.imageUrl,
-  }
-  const render = (block: Block, index: number) => <RecipeBlock key={index} block={block} content={content} noteStyle={layout.notes} onAddNote={onAddNote} />
-  return {
-    left: { header: categoryName, pageLabel: String(page), body: pageOf(layout.left, render), link: previous },
-    right: { header: '', pageLabel: String(page + 1), body: pageOf(layout.right, render), link: next },
-  }
-}
-
-interface EditingSpreadProps {
+interface EditableSpreadProps {
   readonly editing: EditingContext
   /** Shown as a sticky note over the left page. */
   readonly notice: string | null
   readonly page: number
+  /** Footer links, offered only while the draft is untouched, so a page turn can't leave changes behind. */
+  readonly previous?: FooterLink | null
+  readonly next?: FooterLink | null
 }
 
-/** The same two pages with every block editable, laid out by the draft's layout; no footer links, so a page turn can't leave the draft behind. */
-export function editingSpread({ editing, notice, page }: EditingSpreadProps): Spread {
+/**
+ * A recipe's two pages with every block editable, laid out by the draft's layout. A saved recipe is drawn this way
+ * untouched too, so its first edit changes no component and the field being typed in keeps its focus.
+ */
+export function editableSpread({ editing, notice, page, previous = null, next = null }: EditableSpreadProps): Spread {
   const layout = LAYOUTS[editing.draft.layout]
   const categoryName = editing.categories.find((category) => category.id === editing.draft.categoryId)?.name ?? ''
   const stickyNote =
@@ -74,7 +49,7 @@ export function editingSpread({ editing, notice, page }: EditingSpreadProps): Sp
     )
   const render = (block: Block, index: number) => <EditableBlock key={index} block={block} noteStyle={layout.notes} editing={editing} />
   return {
-    left: { header: categoryName, pageLabel: String(page), body: pageOf(layout.left, render, stickyNote) },
-    right: { header: '', pageLabel: String(page + 1), body: pageOf(layout.right, render) },
+    left: { header: categoryName, pageLabel: String(page), body: pageOf(layout.left, render, stickyNote), link: previous },
+    right: { header: '', pageLabel: String(page + 1), body: pageOf(layout.right, render), link: next },
   }
 }

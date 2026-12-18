@@ -37,9 +37,26 @@ export function FittedTitle({ size, title, children }: FittedTitleProps) {
       }
     }
     fit()
-    const observer = new ResizeObserver(fit)
+    // Measured again when the block resizes, when its contents change size (a field growing to wrap) and once the fonts load,
+    // since each can make the title taller than when it was first fitted. Settles because the same text fits at the same size.
+    // Refitting inside the observer's callback would resize what it watches mid-delivery, so it waits for the next frame.
+    let frame = 0
+    const fitNextFrame = (): void => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(fit)
+    }
+    const observer = new ResizeObserver(fitNextFrame)
     observer.observe(element)
-    return () => observer.disconnect()
+    for (const child of Array.from(element.children)) observer.observe(child)
+    let mounted = true
+    void document.fonts.ready.then(() => {
+      if (mounted) fit()
+    })
+    return () => {
+      mounted = false
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
   }, [size, title])
 
   return (

@@ -1,11 +1,11 @@
 import type { CategorySummaryView } from '../../ipc/contract'
 import type { Block, NoteStyle } from './layouts'
-import { blockPlacement, NoteFrame, noteTextClass } from './RecipeBlock'
+import { blockPlacement, NoteFrame, noteTextClass } from './blockFrame'
 import { FittedTitle, fittedTitleSize } from './FittedTitle'
 import { GrowingLine } from './GrowingLine'
 import { AddRowButton, IngredientRows, StepRows } from './RowEditors'
 import { pictureUrl, titleMissing } from './recipeDraft'
-import type { DraftChange, EditDraft, EditFocus } from './recipeDraft'
+import type { DraftChange, EditDraft } from './recipeDraft'
 
 /** Everything an editable page needs to show and change a draft. */
 export interface EditingContext {
@@ -13,7 +13,6 @@ export interface EditingContext {
   readonly categories: readonly CategorySummaryView[]
   /** Set once a save was tried, so a missing name can be explained. */
   readonly tried: boolean
-  readonly focus: EditFocus
   readonly onChange: DraftChange
   readonly onChoosePicture: () => void
 }
@@ -36,7 +35,7 @@ const DEFAULT_TEXT_SIZE = 16
 const EDIT_TITLE_MAX_SIZE = 34
 const TITLE_HINT_ID = 'recipe-title-hint'
 
-/** One block of a recipe page in edit mode: the same position as in view mode, with inputs in place of text. */
+/** One block of a recipe page: its layout position, drawn as fields that look like printed text until hovered or focused. */
 export function EditableBlock({ block, noteStyle, editing }: EditableBlockProps) {
   return (
     <div className="block" style={blockPlacement(block)}>
@@ -85,9 +84,8 @@ function renderBody(block: Block, noteStyle: NoteStyle, editing: EditingContext)
             className={`edit-field ${noteTextClass(noteStyle)}`}
             rows={3}
             aria-label="Notes"
-            autoFocus={editing.focus === 'notes'}
             value={draft.notes}
-            placeholder="Tips, where it came from, who loves it"
+            placeholder="Add a note"
             onChange={(event) => onChange((current) => ({ ...current, notes: event.target.value }))}
           />
         </NoteFrame>

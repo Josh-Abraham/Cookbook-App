@@ -1,6 +1,6 @@
 import { loadImage } from '@napi-rs/canvas'
 import type { Canvas } from '@napi-rs/canvas'
-import type { RecognizedItem } from '../import/ocr/ocrPort'
+import type { RecognizedItem } from '../importing'
 import { scaledForRecognition } from './ocr/canvasPrep'
 import { renderPdfPage } from './pdf/renderPdfPage'
 import { recognizeCanvas } from './ocr/recognizeCanvas'

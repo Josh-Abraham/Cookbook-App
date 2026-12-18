@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppError } from '../errors/appError'
-import type { RecognizedItem } from '../import/ocr/ocrPort'
+import type { RecognizedItem } from '../importing/photos/ocrPort'
 import { recognizedItem } from '../testSupport/imageSupport'
 import { deferred } from '../testSupport/importSupport'
 import type { Deferred } from '../testSupport/importSupport'

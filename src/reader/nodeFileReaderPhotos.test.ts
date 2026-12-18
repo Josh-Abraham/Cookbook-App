@@ -1,6 +1,6 @@
 import { closeSync, ftruncateSync, openSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { OCR_LIMITS } from '../import/ocr/ocrLimits'
+import { OCR_LIMITS } from '../importing/photos/ocrLimits'
 import { makeTempDirectory } from '../testSupport/fixtures'
 import type { TempDirectory } from '../testSupport/fixtures'
 import { createNodeFileReader } from './nodeFileReader'

@@ -1,6 +1,6 @@
 import { createCanvas } from '@napi-rs/canvas'
 import { describe, expect, it } from 'vitest'
-import { readImageHeader } from '../../import/files/imageHeader'
+import { readImageHeader } from '../../images/imageHeader'
 import { recognizeCanvas } from './recognizeCanvas'
 import type { Recognition, Recognizer } from './tesseractRecognizer'
 

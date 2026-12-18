@@ -1,4 +1,4 @@
-import type { ImageId } from '../domain/ids'
+import type { ImageId } from './imageId'
 
 export const IMAGE_SCHEME = 'cookbook-image'
 

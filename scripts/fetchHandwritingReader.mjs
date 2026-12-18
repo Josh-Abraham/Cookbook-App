@@ -15,7 +15,7 @@ import {
   READER_PLATFORMS,
   vendorDownloadsFolder,
   vendorReaderFolder,
-} from '../src/handwriting/readerManifest.ts'
+} from '../src/importing/handwriting/readerManifest.ts'
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 

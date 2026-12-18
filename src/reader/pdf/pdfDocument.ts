@@ -1,6 +1,6 @@
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { DocumentInitParameters, PDFDocumentProxy } from 'pdfjs-dist/types/src/display/api'
-import type { PdfFailureKind } from '../../import/pdf/pdfPage'
+import type { PdfFailureKind } from '../../importing'
 
 const PDFJS_ERRORS_ONLY = 0
 

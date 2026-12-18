@@ -1,6 +1,6 @@
-import type { ImageId } from '../domain/ids'
-import type { Recipe, RecipeSummary } from '../domain/recipe'
-import { imageUrlOf } from '../images/imageUrl'
+import type { ImageId } from '../images'
+import type { Recipe, RecipeSummary } from '../recipes'
+import { imageUrlOf } from '../images'
 import type { RecipeSummaryView, RecipeView } from './contract'
 
 function withImageUrl<Item extends { readonly image: ImageId | null }>(item: Item): Omit<Item, 'image'> & { readonly imageUrl: string | null } {

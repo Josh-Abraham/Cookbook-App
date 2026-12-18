@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { categoryNameSchema } from '../domain/category'
+import { categoryNameSchema } from '../recipes/category'
 import { imageFileName } from '../images/imageFiles'
 import { applyAndReopen, newUserData, openCookbookIn, openTempCookbook, populate, userDataOf } from '../testSupport/cookbookSupport'
 import type { TestCookbook } from '../testSupport/cookbookSupport'

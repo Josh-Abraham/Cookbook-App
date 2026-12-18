@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { AppError } from '../errors/appError'
 import { ERRORS } from '../errors/catalogue'
 import type { Logger } from '../logger/logger'
-import { writeFileDurably } from '../storage/durableFile'
+import { writeFileDurably } from './durableFile'
 import { liveCookbookPaths, pendingImportPaths } from './cookbookPaths'
 
 export type PendingImportOutcome = 'applied' | 'discarded' | 'none'

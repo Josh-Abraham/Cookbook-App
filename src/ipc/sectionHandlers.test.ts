@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { parseImageId } from '../domain/ids'
+import { parseImageId } from '../images/imageId'
 import { imageUrlOf } from '../images/imageUrl'
 import { SEEDED_CATEGORY_NAMES, capturingLogger, openTestStore, rawRecipeInput, recipeInput } from '../testSupport/fixtures'
 import type { CapturingLogger, TestStore } from '../testSupport/fixtures'

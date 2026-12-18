@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
-import type { PickedFile } from '../import/files/filePicker'
-import type { FileReader, FileReadResult } from '../import/files/fileReader'
-import type { HandwritingAvailability, HandwritingReader } from '../import/ocr/handwritingReader'
-import type { OcrReader, RecognizedItem } from '../import/ocr/ocrPort'
+import type { PickedFile } from '../importing/files/filePicker'
+import type { FileReader, FileReadResult } from '../importing/files/fileReader'
+import type { HandwritingAvailability, HandwritingReader } from '../importing/handwriting/handwritingReader'
+import type { OcrReader, RecognizedItem } from '../importing/photos/ocrPort'
 
 export function readImageFixture(name: string): Uint8Array {
-  return new Uint8Array(readFileSync(new URL(`../import/fixtures/images/${name}`, import.meta.url)))
+  return new Uint8Array(readFileSync(new URL(`../importing/fixtures/images/${name}`, import.meta.url)))
 }
 
 function uint32(value: number, littleEndian: boolean): number[] {

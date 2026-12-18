@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { isScanCandidate } from '../../import/pdf/scanPage'
-import { pagesToText } from '../../import/pdf/readingOrder'
-import { readableCharacterCount } from '../../import/text/outcomeFromReadText'
+import { isScanCandidate } from '../../importing/pdf/scanPage'
+import { pagesToText } from '../../importing/pdf/readingOrder'
+import { readableCharacterCount } from '../../importing/text/outcomeFromReadText'
 import { readPdfFixture } from '../../testSupport/pdfSupport'
 import { extractPdfText } from './extractPdfText'
 

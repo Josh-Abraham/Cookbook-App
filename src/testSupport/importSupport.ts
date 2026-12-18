@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
-import type { ClipboardPort } from '../import/clipboardPort'
-import { SNIPPET_LIMITS, pickRecipeBlocks } from '../import/structuredDataSnippet'
+import type { Clipboard } from '../importing/clipboard/clipboardPort'
+import { SNIPPET_LIMITS, pickRecipeBlocks } from '../importing/clipboard/structuredDataSnippet'
 
 export function readImportFixture(name: string): string {
-  return readFileSync(new URL(`../import/fixtures/${name}`, import.meta.url), 'utf8')
+  return readFileSync(new URL(`../importing/fixtures/${name}`, import.meta.url), 'utf8')
 }
 
 /** The recipe JSON-LD blocks a saved HTML page carries, picked by the same DOM-free core the bookmarklet uses. */
@@ -62,7 +62,7 @@ export function track<Value>(promise: Promise<Value>): { settled(): Settled<Valu
   return { settled: () => outcome }
 }
 
-export function stubClipboard(initialText = ''): ClipboardPort & { text: string; readonly writes: string[] } {
+export function stubClipboard(initialText = ''): Clipboard & { text: string; readonly writes: string[] } {
   const writes: string[] = []
   const clipboard = {
     text: initialText,

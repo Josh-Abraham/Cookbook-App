@@ -1,6 +1,6 @@
 import { dialog } from 'electron'
 import type { BrowserWindow, OpenDialogOptions } from 'electron'
-import type { FilePicker } from '../import/files/filePicker'
+import type { FilePicker } from '../importing/files/filePicker'
 
 const PDF_OPTIONS: OpenDialogOptions = {
   title: 'Import a recipe from a PDF',

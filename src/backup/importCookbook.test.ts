@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { createSingleFlight } from '../import/singleFlight'
+import { createSingleFlight } from '../shared/singleFlight'
 import { openTempCookbook, populate, snapshotTree } from '../testSupport/cookbookSupport'
 import type { TestCookbook } from '../testSupport/cookbookSupport'
 import { pendingImportPaths } from './cookbookPaths'

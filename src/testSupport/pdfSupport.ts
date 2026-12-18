@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { z } from 'zod'
-import type { ImportOutcome, RecipeDraft } from '../domain/importOutcome'
-import type { PdfPage, PdfTextItem } from '../import/pdf/pdfPage'
+import type { ImportOutcome, RecipeDraft } from '../importing/importOutcome'
+import type { PdfPage, PdfTextItem } from '../importing/pdf/pdfPage'
 
 const textItemSchema = z.object({ text: z.string(), x: z.number(), y: z.number(), width: z.number(), fontSize: z.number() })
 const pageSchema = z.object({ pageNumber: z.number(), width: z.number(), height: z.number(), imageCoverage: z.number().default(0), items: z.array(textItemSchema) })
@@ -11,15 +11,15 @@ const positionedFixtureSchema = z.object({ description: z.string(), expectedLine
 export type PositionedFixture = z.infer<typeof positionedFixtureSchema>
 
 export function readTextFixture(name: string): string {
-  return readFileSync(new URL(`../import/fixtures/text/${name}`, import.meta.url), 'utf8')
+  return readFileSync(new URL(`../importing/fixtures/text/${name}`, import.meta.url), 'utf8')
 }
 
 export function readPdfFixture(name: string): Uint8Array {
-  return new Uint8Array(readFileSync(new URL(`../import/fixtures/pdf/${name}`, import.meta.url)))
+  return new Uint8Array(readFileSync(new URL(`../importing/fixtures/pdf/${name}`, import.meta.url)))
 }
 
 export function readPositionedFixture(name: string): PositionedFixture {
-  return positionedFixtureSchema.parse(JSON.parse(readFileSync(new URL(`../import/fixtures/positioned/${name}`, import.meta.url), 'utf8')))
+  return positionedFixtureSchema.parse(JSON.parse(readFileSync(new URL(`../importing/fixtures/positioned/${name}`, import.meta.url), 'utf8')))
 }
 
 export function textItem(text: string, x: number, y: number, overrides: Partial<PdfTextItem> = {}): PdfTextItem {

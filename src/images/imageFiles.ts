@@ -1,5 +1,5 @@
-import { imageIdSchema } from '../domain/ids'
-import type { ImageId } from '../domain/ids'
+import { imageIdSchema } from './imageId'
+import type { ImageId } from './imageId'
 
 const EXTENSION = '.jpg'
 

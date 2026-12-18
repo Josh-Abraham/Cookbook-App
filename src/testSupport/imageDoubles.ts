@@ -1,8 +1,8 @@
-import { parseImageId } from '../domain/ids'
-import type { ImageFetcher } from '../images/imageFetcher'
-import type { ImageStager } from '../images/imageStager'
+import { parseImageId } from '../images/imageId'
+import type { ImageFetcher } from '../importing/pictures/imageFetcher'
+import type { ImageStager } from '../importing/pictures/imageStager'
 import type { ImageStore } from '../images/imageStore'
-import type { PictureStep } from '../import/importPicture'
+import type { PictureStep } from '../importing/pictures/importPicture'
 import type { ImageDependencies } from '../ipc/handlers'
 
 export const noPicture: PictureStep = () => Promise.resolve({ image: null })

@@ -1,4 +1,4 @@
-import type { ImageId } from '../domain/ids'
+import type { ImageId } from './imageId'
 
 /** Where a promote found the picture: moved just now, or already stored by an earlier attempt. */
 export type PromoteResult = 'promoted' | 'already_promoted'

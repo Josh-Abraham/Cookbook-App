@@ -1,5 +1,5 @@
 import { loadImage } from '@napi-rs/canvas'
-import { IMAGE_LIMITS } from '../images/imageLimits'
+import { IMAGE_LIMITS } from '../importing'
 import { fittedOnWhite } from './ocr/canvasPrep'
 import type { ReencodeReply } from './readerProtocol'
 

@@ -1,6 +1,6 @@
 import { mkdir, rm } from 'node:fs/promises'
-import type { SingleFlight } from '../import/singleFlight'
-import { writeFileDurably } from '../storage/durableFile'
+import type { SingleFlight } from '../shared/singleFlight'
+import { writeFileDurably } from './durableFile'
 import type { CookbookFileRestorer, CookbookImportSummary } from './cookbookPorts'
 import { pendingImportPaths } from './cookbookPaths'
 

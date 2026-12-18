@@ -8,9 +8,10 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "typecheck": "tsc --noEmit",
+    "depcruise": "depcruise src --config .dependency-cruiser.cjs",
     "test": "node scripts/run-tests.mjs run",
     "reader:fetch": "node scripts/fetchHandwritingReader.mjs",
-    "fixtures:generate": "electron src/import/fixtures/generateFixtures.mjs"
+    "fixtures:generate": "electron src/importing/fixtures/generateFixtures.mjs"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
@@ -18,9 +19,10 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "dependency-cruiser": "18.9.1",
     "electron": "^45.8.1",
     "electron-vite": "^6.0.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },

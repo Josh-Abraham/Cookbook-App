@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { STUB_IMAGES } from '../testSupport/imageDoubles'
 import { NO_HANDWRITING, UNUSED_PREPARATION } from '../testSupport/imageSupport'
-import type { ImportOutcome } from '../domain/importOutcome'
-import { bookmarkletUrl } from '../import/structuredDataSnippet'
+import type { ImportOutcome } from '../importing/importOutcome'
+import { bookmarkletUrl } from '../importing/clipboard/structuredDataSnippet'
 import { capturingLogger, countRows, openTestStore } from '../testSupport/fixtures'
 import type { CapturingLogger, TestStore } from '../testSupport/fixtures'
 import { deferred, readImportFixture, recipeBlock, recipeBlocksOfHtml, stubClipboard } from '../testSupport/importSupport'
 import type { Deferred } from '../testSupport/importSupport'
 import type { Result } from './contract'
 import { createHandlers } from './handlers'
-import { createSingleFlight } from '../import/singleFlight'
+import { createSingleFlight } from '../shared/singleFlight'
 import type { Handlers } from './handlers'
 
 let store: TestStore

@@ -1,6 +1,6 @@
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
-import { PDF_LIMITS } from '../../import/pdf/pdfLimits'
-import type { PdfExtractionResult, PdfPage, PdfTextItem } from '../../import/pdf/pdfPage'
+import { PDF_LIMITS } from '../../importing'
+import type { PdfExtractionResult, PdfPage, PdfTextItem } from '../../importing'
 import { imageCoverage } from './imageCoverage'
 import { pdfFailureOf, withPdfDocument } from './pdfDocument'
 

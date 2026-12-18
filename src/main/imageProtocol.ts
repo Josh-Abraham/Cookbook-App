@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { imageIdSchema } from '../domain/ids'
+import { imageIdSchema } from '../images/imageId'
 import { imageFileName } from '../images/imageFiles'
 import type { ImageHost } from '../images/imageUrl'
-import type { ImageFolders } from '../storage/imageFolders'
+import type { ImageFolders } from '../images/imageFolders'
 
 const NOT_FOUND_STATUS = 404
 

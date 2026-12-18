@@ -1,6 +1,6 @@
 import { open } from 'node:fs/promises'
 import type { FileHandle } from 'node:fs/promises'
-import type { FileReader, FileReadResult } from '../import/files/fileReader'
+import type { FileReader, FileReadResult } from '../importing'
 
 function errorCodeOf(error: unknown): string {
   return typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string' ? error.code : 'unknown'

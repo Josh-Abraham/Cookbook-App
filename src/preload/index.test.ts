@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { parseCategoryId, parseRecipeId } from '../domain/ids'
+import { parseCategoryId, parseRecipeId } from '../recipes/ids'
 import type { Api } from '../ipc/contract'
 import { CHANNELS } from '../ipc/contract'
 

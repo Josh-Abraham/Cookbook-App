@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { UNUSED_IMAGES } from '../testSupport/imageDoubles'
 import { NO_HANDWRITING, UNUSED_PREPARATION } from '../testSupport/imageSupport'
-import { parseCategoryId, parseRecipeId } from '../domain/ids'
-import type { RecipeRepository } from '../domain/repository'
-import type { OcrReader } from '../import/ocr/ocrPort'
+import { parseCategoryId, parseRecipeId } from '../recipes/ids'
+import type { RecipeRepository } from '../recipes/repository'
+import type { OcrReader } from '../importing/photos/ocrPort'
 import { SEEDED_CATEGORY_NAMES, capturingLogger, openTestStore, rawRecipeInput, recipeInput } from '../testSupport/fixtures'
 import type { CapturingLogger, TestStore } from '../testSupport/fixtures'
 import type { Result } from './contract'
 import { createHandlers } from './handlers'
-import { createSingleFlight } from '../import/singleFlight'
+import { createSingleFlight } from '../shared/singleFlight'
 import type { Handlers, ImportDependencies } from './handlers'
 
 let store: TestStore

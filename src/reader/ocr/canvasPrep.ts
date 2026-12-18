@@ -1,6 +1,6 @@
 import { createCanvas } from '@napi-rs/canvas'
 import type { Canvas, Image } from '@napi-rs/canvas'
-import { OCR_LIMITS } from '../../import/ocr/ocrLimits'
+import { OCR_LIMITS } from '../../importing'
 
 const UPSCALE_FACTOR = 2
 

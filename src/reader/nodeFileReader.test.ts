@@ -2,8 +2,8 @@ import { chmodSync, closeSync, openSync, ftruncateSync, writeFileSync, mkdirSync
 import type * as FsPromises from 'node:fs/promises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppError } from '../errors/appError'
-import { PDF_LIMITS } from '../import/pdf/pdfLimits'
-import { errorOfPdfFileFailure } from '../import/pdf/pdfUnreadable'
+import { PDF_LIMITS } from '../importing/pdf/pdfLimits'
+import { errorOfPdfFileFailure } from '../importing/pdf/pdfUnreadable'
 import { makeTempDirectory } from '../testSupport/fixtures'
 import type { TempDirectory } from '../testSupport/fixtures'
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseCategoryId, parseRecipeId } from '../domain/ids'
+import { parseCategoryId, parseRecipeId } from '../recipes/ids'
 import type { RecipeView } from './contract'
 import { CHANNELS } from './contract'
 import { registerHandlers } from './registerHandlers'

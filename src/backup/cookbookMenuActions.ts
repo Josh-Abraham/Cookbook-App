@@ -1,5 +1,5 @@
 import { ERRORS } from '../errors/catalogue'
-import { logFailure } from '../errors/logFailure'
+import { logFailure } from '../logger/logFailure'
 import type { Logger } from '../logger/logger'
 import type { CookbookDialogs, CookbookExportSummary, CookbookImportSummary, CookbookMessages } from './cookbookPorts'
 

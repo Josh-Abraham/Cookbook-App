@@ -1,15 +1,15 @@
 import type { z } from 'zod'
 import { AppError } from '../errors/appError'
 import { ERRORS } from '../errors/catalogue'
-import { errorOfImageFailure, IMAGE_REASONS, imageUnreadable } from '../import/ocr/imageUnreadable'
-import type { OcrReader } from '../import/ocr/ocrPort'
-import { errorOfFailure, pdfUnreadable, UNREADABLE_REASONS } from '../import/pdf/pdfUnreadable'
-import type { PdfTextExtractor } from '../import/pdf/pdfTextExtractor'
-import type { ImageReencoder } from '../images/imageReencoder'
+import { errorOfImageFailure, IMAGE_REASONS, imageUnreadable } from '../importing'
+import type { OcrReader } from '../importing'
+import { errorOfFailure, pdfUnreadable, UNREADABLE_REASONS } from '../importing'
+import type { PdfTextExtractor } from '../importing'
+import type { ImageReencoder } from '../importing'
 import { extractReplySchema, imageReplySchema, pdfPageReplySchema, preparedImageReplySchema, preparedPdfPageReplySchema, reencodeReplySchema } from './readerProtocol'
 import type { ReaderRequest } from './readerProtocol'
-import { raceDeadline } from './raceDeadline'
-import type { DeadlineResult } from './raceDeadline'
+import { raceDeadline } from '../shared/raceDeadline'
+import type { DeadlineResult } from '../shared/raceDeadline'
 
 /** One utility process that runs pdf.js and OCR. request() rejects if the process exits before it answers. */
 export interface ReaderWorker {

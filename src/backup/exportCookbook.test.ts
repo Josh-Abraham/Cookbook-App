@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSyn
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { imageFileName } from '../images/imageFiles'
-import { createSingleFlight } from '../import/singleFlight'
+import { createSingleFlight } from '../shared/singleFlight'
 import { PHOTO_JPEG, openTempCookbook, populate, snapshotTree } from '../testSupport/cookbookSupport'
 import type { TestCookbook } from '../testSupport/cookbookSupport'
 import { recipeInput } from '../testSupport/fixtures'

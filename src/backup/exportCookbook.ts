@@ -2,7 +2,7 @@ import { realpath, rename, rm } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { AppError } from '../errors/appError'
 import { ERRORS } from '../errors/catalogue'
-import type { SingleFlight } from '../import/singleFlight'
+import type { SingleFlight } from '../shared/singleFlight'
 import type { CookbookExportSummary, CookbookFileWriter } from './cookbookPorts'
 
 export interface CookbookExporterDependencies {

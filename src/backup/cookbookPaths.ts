@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { imageFoldersUnder } from '../storage/imageFolders'
+import { imageFoldersUnder } from '../images'
 
 export interface LiveCookbookPaths {
   readonly database: string

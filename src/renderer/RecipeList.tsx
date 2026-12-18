@@ -1,4 +1,4 @@
-import type { Category } from '../domain/recipe'
+import type { Category } from '../recipes'
 import type { RecipeSummaryView } from '../ipc/contract'
 
 interface RecipeListProps {

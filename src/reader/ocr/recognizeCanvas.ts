@@ -1,7 +1,7 @@
 import type { Canvas } from '@napi-rs/canvas'
-import { needsOrientationProbe, rotationToRetry } from '../../import/ocr/orientation'
-import type { PassScore, ProbeResult, ProbeRotation } from '../../import/ocr/orientation'
-import { readableCharacterCount } from '../../import/text/outcomeFromReadText'
+import { needsOrientationProbe, rotationToRetry } from '../../importing'
+import type { PassScore, ProbeResult, ProbeRotation } from '../../importing'
+import { readableCharacterCount } from '../../importing'
 import { downscaledForProbe, rotatedBy } from './canvasPrep'
 import type { Recognition, Recognizer } from './tesseractRecognizer'
 

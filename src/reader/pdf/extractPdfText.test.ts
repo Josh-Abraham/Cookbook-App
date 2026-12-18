@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { PDF_LIMITS } from '../../import/pdf/pdfLimits'
-import { pagesToText } from '../../import/pdf/readingOrder'
+import { PDF_LIMITS } from '../../importing/pdf/pdfLimits'
+import { pagesToText } from '../../importing/pdf/readingOrder'
 import { encryptedPdfBytes, pdfHeaderBytes, pdfWithPageContents, readPdfFixture, textShowOperators } from '../../testSupport/pdfSupport'
 import { extractPdfText } from './extractPdfText'
-import type { PdfExtractionResult, PdfPage } from '../../import/pdf/pdfPage'
+import type { PdfExtractionResult, PdfPage } from '../../importing/pdf/pdfPage'
 
 function pagesOf(result: PdfExtractionResult): ReadonlyArray<PdfPage> {
   if (!result.ok) throw new Error(`expected pages, got ${result.failure} (${result.errorName ?? ''})`)

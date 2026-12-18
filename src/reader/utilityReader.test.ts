@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppError } from '../errors/appError'
-import type { PdfPage } from '../import/pdf/pdfPage'
+import type { PdfPage } from '../importing/pdf/pdfPage'
 import { deferred } from '../testSupport/importSupport'
 import type { Deferred } from '../testSupport/importSupport'
 import { pageOfLines, pdfHeaderBytes } from '../testSupport/pdfSupport'

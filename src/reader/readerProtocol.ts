@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import type { RecognizedItem } from '../import/ocr/ocrPort'
-import type { PdfFailureKind } from '../import/pdf/pdfPage'
-import type { ImageFailureKind } from '../import/ocr/imageUnreadable'
+import type { RecognizedItem } from '../importing'
+import type { PdfFailureKind } from '../importing'
+import type { ImageFailureKind } from '../importing'
 
 /** Everything the main process can ask the reader process to do. */
 export type ReaderRequest =

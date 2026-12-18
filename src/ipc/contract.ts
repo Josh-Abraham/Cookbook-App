@@ -1,9 +1,9 @@
-import type { FileImportOutcome, PasteImportResult } from '../domain/importOutcome'
-import type { CategoryId, RecipeId } from '../domain/ids'
-import type { CategorySummary } from '../domain/category'
-import type { Category, CreateRecipeInput, Recipe, RecipeSummary, UpdateRecipeInput } from '../domain/recipe'
-import type { MoveRecipesInput, RecipeFilter } from '../domain/recipeListing'
-import type { StagedPicture } from '../domain/importOutcome'
+import type { FileImportOutcome, PasteImportResult } from '../importing'
+import type { CategoryId, RecipeId } from '../recipes'
+import type { CategorySummary } from '../recipes'
+import type { Category, CreateRecipeInput, Recipe, RecipeSummary, UpdateRecipeInput } from '../recipes'
+import type { MoveRecipesInput, RecipeFilter } from '../recipes'
+import type { StagedPicture } from '../importing'
 
 export const CHANNELS = {
   recipesList: 'recipes:list',

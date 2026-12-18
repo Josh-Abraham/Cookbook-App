@@ -1,0 +1,73 @@
+{
+ "description": "A raised small fraction merges into its line; \"saltand\" has a 0.2 gap (no space), \"and pepper\" a 6 pt gap (space)",
+ "expectedLines": [
+  "Biscuits",
+  "1 ½ cups flour",
+  "saltand pepper"
+ ],
+ "pages": [
+  {
+   "pageNumber": 1,
+   "width": 612,
+   "height": 792,
+   "items": [
+    {
+     "text": "Biscuits",
+     "x": 72,
+     "y": 72,
+     "width": 96.0,
+     "fontSize": 24
+    },
+    {
+     "text": "and",
+     "x": 96.2,
+     "y": 128,
+     "width": 18,
+     "fontSize": 12
+    },
+    {
+     "text": "salt",
+     "x": 72,
+     "y": 128,
+     "width": 24,
+     "fontSize": 12
+    },
+    {
+     "text": "½",
+     "x": 81,
+     "y": 107,
+     "width": 4,
+     "fontSize": 8
+    },
+    {
+     "text": "pepper",
+     "x": 120,
+     "y": 128,
+     "width": 36,
+     "fontSize": 12
+    },
+    {
+     "text": "cups",
+     "x": 90,
+     "y": 110,
+     "width": 24,
+     "fontSize": 12
+    },
+    {
+     "text": "1",
+     "x": 72,
+     "y": 110,
+     "width": 6,
+     "fontSize": 12
+    },
+    {
+     "text": "flour",
+     "x": 118,
+     "y": 110,
+     "width": 30,
+     "fontSize": 12
+    }
+   ]
+  }
+ ]
+}

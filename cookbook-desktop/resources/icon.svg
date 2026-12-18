@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="cover" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#33596299"/><stop offset="0" stop-color="#335962"/><stop offset="1" stop-color="#1F3A41"/>
+    </linearGradient>
+    <linearGradient id="spine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#162B30"/><stop offset="0.6" stop-color="#2A4C55"/><stop offset="1" stop-color="#1F3A41"/>
+    </linearGradient>
+    <linearGradient id="pages" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E8DCC6"/><stop offset="1" stop-color="#FBF8F2"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6E1C19"/><stop offset="0.5" stop-color="#C04139"/><stop offset="1" stop-color="#6E1C19"/>
+    </linearGradient>
+  </defs>
+  <!-- page block behind the cover -->
+  <rect x="236" y="118" width="640" height="800" rx="34" fill="url(#pages)"/>
+  <g stroke="#CDBFA8" stroke-width="5">
+    <line x1="850" y1="160" x2="850" y2="880"/><line x1="862" y1="160" x2="862" y2="880"/>
+  </g>
+  <!-- cover -->
+  <rect x="148" y="86" width="700" height="836" rx="44" fill="url(#cover)"/>
+  <rect x="148" y="86" width="96" height="836" rx="44" fill="url(#spine)"/>
+  <rect x="210" y="86" width="34" height="836" fill="url(#spine)"/>
+  <!-- gold tooled border -->
+  <rect x="300" y="148" width="490" height="712" rx="22" fill="none" stroke="#D9C49A" stroke-width="16"/>
+  <rect x="330" y="178" width="430" height="652" rx="12" fill="none" stroke="#B0925F" stroke-width="6"/>
+  <g fill="none" stroke="#D9C49A" stroke-width="16" stroke-linecap="round">
+<path d="M545 330 C 600 400 600 440 545 500 C 490 440 490 400 545 330 Z"/>
+<path d="M545 500 C 600 560 600 600 545 670 C 490 600 490 560 545 500 Z"/>
+<path d="M545 500 C 470 470 420 500 410 450 C 402 410 450 400 460 430"/>
+<path d="M545 500 C 620 530 670 500 680 550 C 688 590 640 600 630 570"/>
+</g><circle cx="545" cy="500" r="18" fill="#D9C49A"/>
+  <!-- ribbon bookmark -->
+  <path d="M716 40 H 776 V 1000 L 746 962 L 716 1000 Z" fill="url(#ribbon)"/>
+</svg>
